@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бүлэглэх арга</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400..800&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* VOICE: найрсаг, цэгцтэй — сурагч эхний секундэд хаана байгаагаа мэднэ
+   IDEA: математикийн дөрвөлжин дэвтэр; хэсэг бүр өөрийн өнгөтэй хуудас
+   PICTURE: дээд талд 5 алхамт зам (таб), хэсэг бүрийн том өнгөт толгой, алхам алхмаар нээгдэх бодолт
+   COLOUR and TYPE: хар хөх суурь; хэсгийн өнгө: улбар, цэнхэр, ногоон, улаан, шар; Rubik + Nunito
+   LAYOUT: 1100px багана, карт 2 багана → утсан дээр 1 */
+:root{color-scheme:light dark;--bg:light-dark(#F7F5EF,#0F1826);--grid:light-dark(#E7E3D8,#16233A);--card:light-dark(#FFFFFF,#16233A);--line:light-dark(#E4DFD2,#26395A);--ink:light-dark(#18304F,#EDF2F8);--soft:light-dark(#51627A,#AFC0D4);--navy:#18304F;--c:#E07B2E;--ct:light-dark(#A84E17,#F5A766);--cbg:light-dark(#FDEBDC,#2C2015)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:18px/1.6 Nunito,Arial,sans-serif;overflow-x:clip;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+h1,h2,h3{font-family:Rubik,Arial,sans-serif;line-height:1.12;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+.m{font-family:Rubik,Arial,sans-serif;font-weight:500;white-space:nowrap;font-size:1.25em}
+.f{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;line-height:1.2}
+.f>span{padding:0 .3em}.f>span+span{border-top:2px solid currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#F3F6FA;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:28px 28px}
+.hd{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center;padding:40px 0 28px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.meta span{font:600 14px Rubik,Arial,sans-serif;background:#ffffff1a;border-radius:999px;padding:6px 14px}
+header h1{font-size:clamp(36px,5.5vw,52px)}
+header .sub{color:#C5D3E3;margin-top:10px;max-width:520px}
+.board{background:#21426B;border:2px solid #31598A;border-radius:24px;padding:26px;text-align:center;box-shadow:0 18px 40px #0004}
+.board .m{font-size:clamp(30px,4vw,44px);color:#fff}
+.board p{color:#C5D3E3;font-size:15px;margin-top:10px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;padding:8px 0 30px}
+nav::before{content:"";position:absolute;left:10%;right:10%;top:31px;height:3px;background:#ffffff26}
+nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:#C5D3E3;font:600 15px Rubik,Arial,sans-serif;cursor:pointer;padding:0 4px;min-height:48px}
+nav button i{font-style:normal;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#2A4A74;border:3px solid #18304F;font:800 19px Rubik,Arial,sans-serif;color:#fff;transition:transform .2s,background .2s}
+nav button small{font:500 13px Nunito,Arial,sans-serif;color:#93A8C2}
+nav button[aria-selected=true]{color:#fff}
+nav button[aria-selected=true] i{background:var(--k);transform:scale(1.12);box-shadow:0 0 0 5px #ffffff22}
+nav button.done i{background:#3E6597}
+nav button:focus-visible i{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:720px){.hd{grid-template-columns:1fr}.board{display:none}nav button span{font-size:12px}nav button small{display:none}nav button i{width:40px;height:40px;font-size:16px}nav::before{top:27px}}
+</style>
+<header>
+<div class="wrap">
+<div class="hd">
+<div>
+<div class="meta"><span>Математик</span><span>8-р анги</span><span>Ээлжит хичээл</span><span>40 минут</span></div>
+<h1>Бүлэглэх арга</h1>
+<p class="sub">Олон гишүүнтийн гишүүдийг бүлэглэж, ерөнхий үржигдэхүүнийг хаалтнаас гаргах замаар үржигдэхүүн болгон задлах.</p>
+</div>
+<div class="scene">
+<svg viewBox="0 0 460 300" aria-label="Талбайн загвар: 2xy, 5y, 4x, 10 гэсэн дөрвөн тэгш өнцөгт нийлж (2x + 5)(y + 2) тэгш өнцөгт болно">
+<defs><linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF4E6"/><stop offset="1" stop-color="#E4EEFB"/></linearGradient></defs>
+<rect width="460" height="300" rx="28" fill="url(#bg3)"/>
+<rect x="70" y="60" width="190" height="110" fill="#E07B2E" stroke="#fff" stroke-width="4" rx="6"/><text x="165.0" y="125.0" text-anchor="middle" font-family="Rubik,Arial" font-size="28" font-weight="800" fill="#fff">2xy</text><rect x="260" y="60" width="90" height="110" fill="#C8445A" stroke="#fff" stroke-width="4" rx="6"/><text x="305.0" y="125.0" text-anchor="middle" font-family="Rubik,Arial" font-size="28" font-weight="800" fill="#fff">5y</text><rect x="70" y="170" width="190" height="60" fill="#2F6DB5" stroke="#fff" stroke-width="4" rx="6"/><text x="165.0" y="210.0" text-anchor="middle" font-family="Rubik,Arial" font-size="28" font-weight="800" fill="#fff">4x</text><rect x="260" y="170" width="90" height="60" fill="#1E8A6E" stroke="#fff" stroke-width="4" rx="6"/><text x="305.0" y="210.0" text-anchor="middle" font-family="Rubik,Arial" font-size="28" font-weight="800" fill="#fff">10</text>
+<text x="210" y="44" text-anchor="middle" font-family="Rubik,Arial" font-size="22" font-weight="800" fill="#A84E17">2x + 5</text>
+<text x="380" y="150" font-family="Rubik,Arial" font-size="22" font-weight="800" fill="#16705A">y + 2</text>
+<text x="210" y="272" text-anchor="middle" font-family="Rubik,Arial" font-size="18" fill="#18304F">дөрвөн хэсэг → нэг тэгш өнцөгт</text>
+</svg>
+<div class="badge"><span class="m">3xy + 9x + 4y + 12 = (y + 3)(3x + 4)</span></div>
+</div></div>
+<nav role="tablist" aria-label="Хичээлийн хэсгүүд">
+<button role="tab" id="t-sedel" data-t="sedel" style="--k:#E07B2E"><i><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></i><em>ҮЕ 1</em><span>Сэдэлжүүлэлт</span><small>5 мин</small></button>
+<button role="tab" id="t-shine" data-t="shine" style="--k:#2F6DB5"><i><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/></svg></i><em>ҮЕ 2</em><span>Шинэ мэдлэг</span><small>15 мин</small></button>
+<button role="tab" id="t-batat" data-t="batat" style="--k:#1E8A6E"><i><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></svg></i><em>ҮЕ 3</em><span>Бататгал</span><small>12 мин</small></button>
+<button role="tab" id="t-unelg" data-t="unelg" style="--k:#C8445A"><i><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></i><em>ҮЕ 4</em><span>Үнэлгээ</span><small>6 мин</small></button>
+<button role="tab" id="t-ger" data-t="ger" style="--k:#C28A00"><i><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg></i><em>ҮЕ 5</em><span>Гэрийн даалгавар</span><small>2 мин</small></button>
+</nav>
+</div>
+</header>
+
+<style>
+main{padding:36px 0 72px}
+section[role=tabpanel]{display:none}
+section[role=tabpanel].on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+#sedel{--c:#E07B2E;--ct:light-dark(#A84E17,#F5A766);--cbg:light-dark(#FDEBDC,#2C2015)}
+#shine{--c:#2F6DB5;--ct:light-dark(#22558F,#8EB8EC);--cbg:light-dark(#E3EDF9,#15253D)}
+#batat{--c:#1E8A6E;--ct:light-dark(#16705A,#7FD8C0);--cbg:light-dark(#DFF3EC,#122B26)}
+#unelg{--c:#C8445A;--ct:light-dark(#A8354A,#F29AAA);--cbg:light-dark(#FBE5E9,#2D1820)}
+#ger{--c:#C28A00;--ct:light-dark(#855F00,#F0C65A);--cbg:light-dark(#FBF0D3,#2A2410)}
+.stage{display:flex;gap:24px;align-items:center;background:var(--cbg);border:2px solid var(--c);border-radius:28px;padding:26px 30px;margin-bottom:28px}
+.stage .n{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:22px;background:var(--c);color:#fff;font:800 38px Rubik,Arial,sans-serif}
+.stage h2{font-size:clamp(28px,4vw,40px)}
+.stage p{color:var(--soft);margin-top:6px}
+.stage .t{margin-left:auto;flex:none;font:700 15px Rubik,Arial,sans-serif;color:var(--ct);background:var(--card);border-radius:999px;padding:8px 16px}
+.h{font-size:24px;margin:36px 0 16px;display:flex;align-items:center;gap:12px}
+.h::before{content:"";width:10px;height:28px;border-radius:4px;background:var(--c)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wide{grid-column:1/-1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:14px;box-shadow:0 2px 0 var(--line)}
+.chip{align-self:flex-start;font:700 14px Rubik,Arial,sans-serif;color:var(--ct);background:var(--cbg);border-radius:999px;padding:5px 14px}
+.card h3{font-size:22px}
+.soft{color:var(--soft)}
+.eq{background:var(--bg);border-radius:16px;padding:16px 18px;text-align:center;overflow-x:auto}
+.eq .m{font-size:1.45em}
+.cond{font:600 15px Rubik,Arial,sans-serif;color:var(--soft)}
+.sol{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.sol li{counter-increment:s;display:none;gap:12px;align-items:baseline;padding:12px 14px;border-radius:14px;background:var(--bg)}
+.sol li.v{display:flex;animation:in .3s ease}
+.sol li::before{content:counter(s);flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;font:700 14px Rubik,Arial,sans-serif}
+.sol li.ans{background:var(--cbg);color:var(--ct);font-weight:800}
+.sol li.ans::before{content:"✔";background:var(--ct)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:600 15px Rubik,Arial,sans-serif;color:#fff;background:var(--c);border:0;border-radius:999px;padding:11px 20px;min-height:44px;cursor:pointer}
+.btn.o{background:transparent;color:var(--ct);border:2px solid var(--c)}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.mini .m{font-size:1.15em}
+.mini .out{display:none;font-weight:800;color:var(--ct);background:var(--cbg);border-radius:12px;padding:8px 12px;text-align:center}
+.mini.v .out{display:block;animation:in .3s ease}
+.mini{cursor:pointer;text-align:center;align-items:center}
+.mini:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.mini .hint{font-size:13px;color:var(--soft)}
+.mini.v .hint{display:none}
+.def{background:var(--navy);color:#F3F6FA;border:0}
+.def .chip{background:#ffffff1f;color:#fff}
+.def h3{font-size:clamp(24px,3vw,30px);line-height:1.3}
+.def .eq{background:#ffffff14}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th{font:600 15px Rubik,Arial,sans-serif;text-align:left;padding:11px 12px;background:var(--c);color:#fff}
+th:first-child{border-radius:12px 0 0 0}th:last-child{border-radius:0 12px 0 0}
+td{padding:11px 12px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.guess{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.guess button{font:800 30px Rubik,Arial,sans-serif;color:var(--ct);background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 0;cursor:pointer;min-height:44px}
+.guess button[aria-pressed=true]{border-color:var(--c);background:var(--cbg)}
+.flag{border-left:6px solid var(--c);background:var(--cbg);border-radius:14px;padding:14px 18px;font-size:16px}
+.why{display:block;color:var(--soft);font:600 14px Nunito,Arial,sans-serif;margin-top:4px;white-space:normal}
+.sol li>span{white-space:normal}
+.kid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.kid>div{background:var(--bg);border-radius:16px;padding:16px;text-align:center}
+.candy{font:800 28px Rubik,Arial,sans-serif;letter-spacing:4px;color:var(--c)}
+.cross{width:100%;max-width:520px;margin:0 auto;display:block}
+.plain{background:var(--cbg);border-radius:16px;padding:14px 18px;font-weight:700;color:var(--ct)}
+.try{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.try label{font:600 18px Rubik,Arial,sans-serif}
+.try input{width:110px;font:600 18px Rubik,Arial,sans-serif;text-align:center;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px}
+.try input:focus{outline:none;border-color:var(--c)}
+.fb{min-height:24px;font-weight:800;font-size:16px;text-align:center}
+.fb.ok{color:var(--ct)}.fb.no{color:#C8445A}
+.pc.ok{border-color:var(--c);background:var(--cbg)}
+.hintbox{display:none;font-size:15px;color:var(--soft);background:var(--bg);border-radius:12px;padding:10px 12px;text-align:left}
+.pc.h .hintbox{display:block}
+.mist{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.mist div{border-radius:14px;padding:12px 14px;font-size:16px}
+.mist .bad{background:light-dark(#FBE5E9,#2D1820)}.mist .good{background:light-dark(#DFF3EC,#122B26)}
+@media(max-width:600px){.kid,.mist{grid-template-columns:minmax(0,1fr)}}
+.wtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lvl{font:700 13px Rubik,Arial,sans-serif;color:var(--l);border:2px solid var(--l);border-radius:999px;padding:3px 12px}
+.wq{font-size:19px;font-weight:600}
+.gv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.gv>div{background:var(--cbg);border-radius:16px;padding:14px 18px}
+.gv ul{margin:4px 0 0;padding-left:1.2em}
+.gl{font:700 13px Rubik,Arial,sans-serif;color:var(--ct);text-transform:none;letter-spacing:.02em}
+.wt td,.wt th{text-align:center}.wt th:first-child{text-align:left}.wt td:first-child{text-align:left;font-family:Nunito,Arial,sans-serif;font-weight:700}
+.wt td.m{font-size:17px}
+.wp .try{justify-content:flex-start;border-top:1px dashed var(--line);padding-top:14px}
+@media(max-width:820px){#w5{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:600px){.gv{grid-template-columns:minmax(0,1fr)}}
+.mc .opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.op{display:flex;align-items:center;gap:12px;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:10px 14px;min-height:56px;cursor:pointer;font:inherit}
+.op:hover{border-color:var(--c)}
+.op b{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font:700 14px Rubik,Arial,sans-serif}
+.op.good{border-color:#1E8A6E;background:light-dark(#DFF3EC,#122B26)}.op.good b{background:#1E8A6E}
+.op.bad{border-color:#C8445A;background:light-dark(#FBE5E9,#2D1820);opacity:.75}.op.bad b{background:#C8445A}
+.mc .exp{display:none;font-size:15px;color:var(--soft);background:var(--bg);border-radius:12px;padding:10px 12px}
+.mc.done .exp{display:block}
+.game::before{content:'';position:absolute;inset:0;background-image:radial-gradient(#fff 1.2px,transparent 1.4px),radial-gradient(#FFD25A 1px,transparent 1.2px);background-size:90px 90px,140px 140px;background-position:0 0,40px 60px;opacity:.35;animation:tw 4s ease-in-out infinite alternate;pointer-events:none}
+@keyframes tw{to{opacity:.12}}
+.game>*{position:relative}
+.game{position:relative;overflow:hidden;border-radius:30px;background:radial-gradient(circle at 20% 0%,#2F6DB5 0,transparent 55%),radial-gradient(circle at 100% 100%,#1E8A6E 0,transparent 50%),#132842;color:#F3F6FA;padding:28px;min-height:420px;box-shadow:0 20px 50px #13284255;margin-bottom:8px}
+.gscreen{display:none;flex-direction:column;gap:14px;align-items:center;text-align:center}.gscreen.on{display:flex;animation:in .35s ease}
+.game h3{color:#fff;font-size:clamp(26px,3.5vw,36px)}
+.game p{color:#D3DEEB;max-width:620px}
+.gmap{display:flex;justify-content:center;gap:clamp(8px,3vw,36px);flex-wrap:wrap;position:relative;margin:6px 0 4px}
+.node{display:flex;flex-direction:column;align-items:center;gap:6px;font:700 13px Rubik,Arial,sans-serif;color:#D3DEEB}
+.node b{display:grid;place-items:center;width:62px;height:62px;border-radius:20px;font:800 26px Rubik,Arial,sans-serif;color:#fff;box-shadow:0 6px 0 #0005;animation:bob 2.4s ease-in-out infinite}
+.n1 b{background:#E07B2E}.n2 b{background:#2F6DB5;animation-delay:.3s}.n3 b{background:#1E8A6E;animation-delay:.6s}.n4 b{background:#C8445A;animation-delay:.9s}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.gbtn{font:800 18px Rubik,Arial,sans-serif;color:#18304F;background:#FFD25A;border:0;border-radius:999px;padding:14px 30px;min-height:52px;cursor:pointer;box-shadow:0 6px 0 #C79B1F;transition:transform .1s,box-shadow .1s}
+.gbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #C79B1F}
+.gbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.gbest{font-size:15px}
+.ghud{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;width:100%}
+.ghud>span{background:#ffffff1a;border-radius:999px;padding:6px 14px;font:700 15px Rubik,Arial,sans-serif}
+.ghearts{color:#FF6B81;letter-spacing:3px;font-size:20px!important}
+.gstreak{color:#FFD25A}.gstreak:empty{display:none}
+.gscore b{color:#FFD25A;font-size:20px}
+.gtime{width:100%;height:10px;border-radius:99px;background:#ffffff1f;overflow:hidden}.gtime i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#1E8A6E,#FFD25A,#C8445A);background-size:300% 100%;transition:width .25s linear}
+.gq{font:700 20px Rubik,Arial,sans-serif;color:#fff!important}
+.geq{font-size:clamp(28px,4vw,40px);background:#ffffff14;border-radius:20px;padding:14px 28px;min-width:200px}.geq:empty{display:none}
+.geq .m,.gopts .m{color:#fff}
+.gtitle{font-size:clamp(32px,5vw,52px)!important;background:linear-gradient(90deg,#FFD25A,#FF8A5B,#FF6B81);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 4px 14px #FFD25A55)}
+.owl{width:84px;height:84px;filter:drop-shadow(0 6px 10px #0006)}.owl.big{width:120px;height:120px;animation:bob 2.4s ease-in-out infinite}
+.dragon{width:110px;height:94px;display:none;filter:drop-shadow(0 6px 10px #0008)}
+.gmas.boss .owl{display:none}.gmas.boss .dragon{display:block;animation:bob 1.6s ease-in-out infinite}
+.gmas.lvl .owl,.gmas.lvl .dragon{width:130px;height:120px}
+.gmas.sad .mo{d:path("M48 98 Q60 88 72 98")}.gmas.sad .pu{transform:translateY(4px)}
+.gmas.happy{animation:jump .5s ease}@keyframes jump{40%{transform:translateY(-14px) rotate(-6deg)}}
+.gask{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap}
+.gask .gq{background:#fff;color:#18304F!important;border-radius:20px;padding:12px 20px;position:relative;max-width:520px}
+.gask .gq::before{content:'';position:absolute;left:-10px;top:50%;margin-top:-10px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+.gdots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.gdots i{width:14px;height:14px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff40}.gdots i.ok{background:#26890C;border-color:#7FD8C0}.gdots i.no{background:#E21B3C;border-color:#F29AAA}.gdots i.cur{border-color:#FFD25A;transform:scale(1.25)}
+.gmap .node{position:relative}
+.gmap .node:not(:last-child)::after{content:'';position:absolute;top:31px;left:calc(50% + 34px);width:calc(clamp(8px,3vw,36px) + 40px);border-top:3px dashed #ffffff55}
+.gopts button{position:relative;border:0!important;box-shadow:0 6px 0 #0005}
+.gopts button:nth-child(1){background:#E21B3C}.gopts button:nth-child(2){background:#1368CE}.gopts button:nth-child(3){background:#C98A00}.gopts button:nth-child(4){background:#26890C}
+.gopts button::before{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:22px;color:#ffffffcc}
+.gopts button:nth-child(1)::before{content:'▲'}.gopts button:nth-child(2)::before{content:'◆'}.gopts button:nth-child(3)::before{content:'●'}.gopts button:nth-child(4)::before{content:'■'}
+.gopts button:disabled:not(.good){opacity:.35}
+.gopts button.good{background:#26890C!important;outline:4px solid #7FD8C0;opacity:1}
+.gpop{position:absolute;left:50%;top:40%;transform:translateX(-50%);font:900 48px Rubik,Arial,sans-serif;color:#FFD25A;text-shadow:0 4px 0 #0006;pointer-events:none;opacity:0}
+.gpop.go{animation:pop 1s ease-out}@keyframes pop{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}25%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
+.game.flash{animation:flash .4s}@keyframes flash{30%{box-shadow:inset 0 0 0 6px #E21B3C}}
+.gopts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%;max-width:720px}
+.gopts button{display:flex;align-items:center;gap:12px;justify-content:center;font:600 20px Rubik,Arial,sans-serif;color:#fff;background:#ffffff14;border:2px solid #ffffff33;border-radius:18px;padding:14px;min-height:68px;cursor:pointer;transition:transform .12s,background .12s}
+.gopts button:hover{transform:translateY(-2px);background:#ffffff26}
+.gopts button.good{background:#1E8A6E;border-color:#7FD8C0}.gopts button.bad{background:#C8445A;border-color:#F29AAA;animation:shake .35s}
+.gopts button:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.gfb{min-height:26px;font-weight:700}
+.gbig{font:800 clamp(34px,6vw,56px) Rubik,Arial,sans-serif;color:#FFD25A!important;margin-top:60px}
+.gstars{font-size:56px;color:#FFD25A!important;letter-spacing:8px}
+.gbadge{display:inline-block;background:#FFD25A;color:#18304F!important;font:800 18px Rubik,Arial,sans-serif;border-radius:999px;padding:8px 20px}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-12px;width:10px;height:14px;border-radius:3px;animation:fall 1.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(480px) rotate(540deg);opacity:0}}
+@media(max-width:600px){.gopts{grid-template-columns:minmax(0,1fr)}.game{padding:20px}}
+.cx{position:relative;display:inline-block}
+.cx::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:3px;background:#C8445A;transform:rotate(-14deg);border-radius:2px}
+.k1{color:#E07B2E}.k2{color:#2F6DB5}.k3{color:#1E8A6E}
+.def .k1{color:#FFB070}
+.sol:not(:has(li.v))::before{content:"«Дараагийн алхам» товч дарж бодолтыг алхам алхмаар нээ";display:block;border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--soft);font-size:15px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 24px;position:sticky;top:8px;z-index:3;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(6px);padding:8px;border-radius:18px}
+.toc button{font:600 14px Rubik,Arial,sans-serif;background:var(--card);color:var(--ct);border:2px solid var(--cbg);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.toc button:hover{border-color:var(--c)}
+[id^=go-]{scroll-margin-top:90px}.anchor{height:0}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.flow>div{flex:1 1 180px;text-align:center}.flow .gl{margin-bottom:6px}
+.flow .arr{font:800 28px Rubik,Arial,sans-serif;color:var(--c)}
+.eq.ok{background:light-dark(#DFF3EC,#122B26)}
+.key{background:linear-gradient(135deg,var(--cbg),var(--card));border:2px solid var(--c)}
+.key .grid>div{background:var(--card);border-radius:16px;padding:14px 16px}
+.prog{position:sticky;top:8px;z-index:3;margin-left:auto;display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;background:var(--card);border:2px solid var(--c);border-radius:999px;padding:8px 18px;box-shadow:0 8px 20px #18304F1f;margin-bottom:12px;font-weight:700}
+.prog b{font:800 22px Rubik,Arial,sans-serif;color:var(--ct)}
+.prog .bar{width:120px;height:10px;border-radius:99px;background:var(--cbg);overflow:hidden}.prog .bar i{display:block;height:100%;width:0;background:var(--c);transition:width .3s}
+@media(max-width:600px){.flow .arr{transform:rotate(90deg);flex-basis:100%;text-align:center}.toc{position:static}}
+.gbtn.alt{background:#ffffff1f;color:#fff;box-shadow:0 6px 0 #0005}
+.tset{display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
+.tl{display:block;font:700 14px Rubik,Arial,sans-serif;color:#AFC0D4!important;margin-bottom:8px!important}
+.tseg{display:inline-flex;background:#ffffff14;border-radius:999px;padding:4px;gap:4px}
+.tseg button{font:700 16px Rubik,Arial,sans-serif;color:#fff;background:transparent;border:0;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
+.tseg button.on{background:#FFD25A;color:#18304F}
+.tnum{display:inline-flex;align-items:center;gap:12px;background:#ffffff14;border-radius:999px;padding:4px}
+.tnum button{width:44px;height:44px;border-radius:50%;border:0;background:#FFD25A;color:#18304F;font:800 22px Rubik,Arial,sans-serif;cursor:pointer}
+.tnum b{font:800 22px Rubik,Arial,sans-serif;min-width:36px}
+.tarea{width:100%;max-width:620px;text-align:left}
+.tarea textarea{width:100%;font:600 16px Nunito,Arial,sans-serif;border:0;border-radius:16px;padding:12px 14px;background:#fff;color:#18304F;resize:vertical}
+.tkeys{font-size:14px!important;color:#93A8C2!important}
+.ghud .tfs{background:#ffffff1a;color:#fff;border:0;border-radius:999px;width:44px;height:36px;font-size:18px;cursor:pointer}
+.tplayer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;background:linear-gradient(90deg,#FFD25A22,#FF6B8122);border:2px solid #FFD25A66;border-radius:999px;padding:8px 10px 8px 22px}
+.tplayer b{font:900 clamp(26px,3.4vw,44px) Rubik,Arial,sans-serif;color:#FFD25A;min-width:160px}
+.tplayer b.spin{animation:flick .08s infinite alternate}@keyframes flick{to{opacity:.6}}
+.tplayer b.pick{animation:pk .5s ease}@keyframes pk{50%{transform:scale(1.08)}}
+.tre{font:700 14px Rubik,Arial,sans-serif;color:#fff;background:#ffffff1f;border:0;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tmain{display:flex;gap:24px;align-items:center;justify-content:center;width:100%;flex-wrap:wrap}
+.tqwrap{display:flex;flex-direction:column;gap:14px;align-items:center;flex:1 1 420px}
+.tclock{position:relative;width:120px;height:120px;flex:none}
+.tclock svg{width:100%;height:100%;transform:rotate(-90deg)}
+.tclock circle{fill:none;stroke-width:9}.tclock .tr{stroke:#ffffff22}.tclock .tf{stroke:#FFD25A;stroke-linecap:round;stroke-dasharray:276.5;transition:stroke-dashoffset .25s linear,stroke .3s}
+.tclock b{position:absolute;inset:0;display:grid;place-items:center;font:800 40px Rubik,Arial,sans-serif;color:#fff}
+.tclock.low .tf{stroke:#FF6B81}.tclock.low b{color:#FF6B81;animation:beat .5s infinite alternate}
+@keyframes beat{to{transform:scale(1.12)}}
+.gopts.big button{font-size:clamp(20px,2.4vw,30px);min-height:84px}
+.gopts.big .lt{position:absolute;left:44px;top:50%;transform:translateY(-50%);font:900 24px Rubik,Arial,sans-serif;color:#ffffffcc}
+.gopts.big button.bad{background:#7a1426!important;outline:4px solid #F29AAA;opacity:1}
+.tboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;max-width:1000px;margin-top:6px}
+.tboard:empty{display:none}
+.tboard .tm{background:#ffffff12;border-radius:16px;padding:8px 14px;text-align:left;display:flex;align-items:center;gap:10px}
+.tboard .tm em{font:900 18px Rubik,Arial,sans-serif;color:#FFD25A;font-style:normal}
+.tboard .tm span{flex:1;font:700 15px Rubik,Arial,sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tboard .tm b{font:900 20px Rubik,Arial,sans-serif;color:#FFD25A}
+.tboard .tm:first-child{outline:2px solid #FFD25A}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:14px;width:100%;max-width:720px;min-height:300px}
+.podium>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
+.podium .col{width:100%;border-radius:16px 16px 0 0;display:grid;place-items:start center;padding-top:12px;font:900 40px Rubik,Arial,sans-serif;color:#fff;box-shadow:inset 0 -10px 0 #0003;animation:grow .8s ease-out both}
+@keyframes grow{from{transform:scaleY(0);transform-origin:bottom}}
+.podium .nm{font:800 20px Rubik,Arial,sans-serif;color:#fff}.podium .sc{color:#FFD25A;font:800 18px Rubik,Arial,sans-serif}
+.game:fullscreen{border-radius:0;display:flex;flex-direction:column;justify-content:center;padding:3vh 4vw;overflow:auto}
+.game:fullscreen .gq{font-size:clamp(24px,2.6vw,40px)}.game:fullscreen .geq{font-size:clamp(40px,5vw,72px)}
+.game:fullscreen .gopts{max-width:1200px}
+body{background:#0E1B33!important;background-image:radial-gradient(#ffffff55 1px,transparent 1.3px),radial-gradient(#FFD25A44 1px,transparent 1.3px),linear-gradient(180deg,#13284A,#0E1B33 40%,#142B3F)!important;background-size:80px 80px,130px 130px,100% 100%!important;background-position:0 0,40px 70px,0 0!important;background-attachment:fixed!important}
+header{background:transparent!important}
+main.wrap .h{color:#F3F6FA}
+main.wrap .h::before{box-shadow:0 0 0 6px #ffffff1a,0 0 18px var(--c)}
+section[role=tabpanel]>p.soft{color:#C5D3E3}
+.pager button{background:#FFD25A!important;color:#18304F!important;box-shadow:0 6px 0 #C79B1F!important}
+nav button{background:#ffffff12!important;color:#F3F6FA!important;border:2px solid #ffffff22!important;backdrop-filter:blur(6px)}
+nav button small{color:#AFC0D4!important}
+nav button em{color:#FFD25A!important}
+nav button[aria-selected=true]{background:#ffffff26!important;border-color:var(--k)!important}
+nav button.done em::after{content:" ★"!important;color:#FFD25A!important}
+.stage .lvchip{position:absolute;top:14px;right:24px;font:800 12px Rubik,Arial,sans-serif;letter-spacing:.06em;background:#0003;color:#fff;border-radius:999px;padding:4px 12px}
+.stage .t{margin-top:22px}
+.card{box-shadow:0 1px 0 #0002,0 14px 34px #0006!important}
+.card:hover{transform:translateY(-3px) rotate(-.2deg)}
+.toc{background:#0E1B33cc!important}
+.xp{position:fixed;left:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:12px;background:#132842ee;color:#fff;border:2px solid #FFD25A;border-radius:999px;padding:8px 16px 8px 8px;box-shadow:0 10px 26px #0008;font:700 14px Rubik,Arial,sans-serif;backdrop-filter:blur(6px)}
+.xp .lvb{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE58A,#F2A93B);color:#18304F;font:900 18px Rubik,Arial,sans-serif;box-shadow:0 0 14px #FFD25A88}
+.xp .xpbar{width:120px;height:8px;border-radius:99px;background:#ffffff22;overflow:hidden;margin-top:4px}.xp .xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7FD8C0,#FFD25A);transition:width .4s}
+.xp small{display:block;color:#AFC0D4;font-weight:600}
+.xp.bump{animation:jump .5s ease}
+.toast{position:fixed;left:50%;top:22px;transform:translateX(-50%) translateY(-120px);z-index:60;background:linear-gradient(90deg,#FFD25A,#FF8A5B);color:#18304F;font:900 20px Rubik,Arial,sans-serif;border-radius:999px;padding:14px 28px;box-shadow:0 14px 30px #0008;transition:transform .4s cubic-bezier(.2,1.4,.4,1)}
+.toast{visibility:hidden}.toast.on{visibility:visible;transform:translateX(-50%) translateY(0)}
+@media(max-width:600px){.xp{left:8px;bottom:8px;padding:6px 12px 6px 6px}.xp .xpbar{width:70px}}
+.hook{background:linear-gradient(160deg,#FFF6EC,#FFFFFF 45%,#EAF2FB)!important;border:3px solid #E07B2E!important;overflow:hidden;position:relative}
+.hook::after{content:'?';position:absolute;right:-10px;top:-40px;font:900 220px Rubik,Arial,sans-serif;color:#E07B2E14;pointer-events:none}
+.hk-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hk-src{font:600 13px Rubik,Arial,sans-serif;color:var(--soft)}
+.hk-title{font-size:clamp(26px,3.4vw,38px)!important;color:#18304F}
+.hook p{color:#2D3F57}
+.hk-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.hk-stage{background:#18304F;border-radius:22px;padding:14px;box-shadow:inset 0 0 0 2px #ffffff14}
+.hk-stage svg{width:100%;height:auto;display:block}
+.hk-slider{display:flex;align-items:center;gap:12px;padding:8px 6px 2px;color:#fff;font:800 20px Rubik,Arial,sans-serif}
+.hk-slider input{flex:1;accent-color:#FFD25A;height:28px}
+.hk-slider b{min-width:34px;text-align:center;background:#FFD25A;color:#18304F;border-radius:10px;padding:2px 8px}
+.hk-side{display:flex;flex-direction:column;gap:12px}
+.hk-read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.hk-read b{font-size:22px!important}
+.hk-read>div{background:#fff;border:2px solid #E4DFD2;border-radius:16px;padding:10px;text-align:center}
+.hk-read span{display:block;font:700 12px Rubik,Arial,sans-serif;color:#51627A}
+.hk-read b{font:900 30px Rubik,Arial,sans-serif;color:#18304F}
+.hk-read .q{border-color:#1E8A6E;background:#DFF3EC}.hk-read .q b{color:#16705A}
+.hk-read .q b.pop{animation:pk .5s ease}
+.hk-t{font-size:17px}.hk-t td{text-align:center;color:#18304F}.hk-t tr.empty td{color:#51627A;font-style:italic}
+.hk-t tr.new{animation:in .35s ease}.hk-t td:last-child{font-weight:900;color:#16705A}
+.hk-guess{border-top:2px dashed #E4DFD2;padding-top:16px;display:flex;flex-direction:column;gap:12px}
+.hk-q{font:800 20px Rubik,Arial,sans-serif;color:#18304F!important}
+.hk-ans{background:#18304F;color:#fff;border-radius:18px;padding:16px 20px;animation:in .4s ease}
+.hk-ans p{color:#fff!important;font-size:20px}.hk-ans .soft{color:#C5D3E3!important;font-size:16px}.hk-ans .m{color:#fff}.hk-ans .f>span+span{border-color:#fff}
+.quest{flex-direction:row!important;align-items:flex-start;gap:16px!important;background:linear-gradient(150deg,#1D3A63,#132842)!important;color:#fff}
+.quest h3{color:#fff!important}.quest p{color:#C5D3E3}
+.quest .qi{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:radial-gradient(circle at 35% 30%,#FFE58A,#F2A93B);color:#18304F;font:900 26px Rubik,Arial,sans-serif;box-shadow:0 6px 0 #C79B1F}
+.quest .rw{display:inline-block;margin-top:8px;font:700 13px Rubik,Arial,sans-serif;color:#FFD25A;background:#ffffff14;border-radius:999px;padding:4px 12px}
+#sedel .warm .mini{background:linear-gradient(160deg,#E07B2E,#C9612A)!important;color:#fff}
+#sedel .warm .mini h3,#sedel .warm .mini .hint{color:#fff!important}
+#sedel .warm .mini .chip{background:#ffffff33}
+#sedel .warm .mini .eq{background:#ffffff26}#sedel .warm .mini .m{color:#fff}#sedel .warm .mini .f>span+span{border-color:#fff}
+#sedel .warm .mini .out{background:#fff;color:#A84E17}#sedel .warm .mini .out .m{color:#A84E17}#sedel .warm .mini .out .f>span+span{border-color:#A84E17}
+#sedel .warm .mini.v{transform:rotate(-1deg) scale(1.02)}
+@media(max-width:820px){.hk-grid{grid-template-columns:minmax(0,1fr)}}
+#go-see .flow>div{flex:1 1 100%}#go-see .flow .arr{flex-basis:100%;text-align:center;transform:rotate(90deg);line-height:1}#go-see .flow .eq .m{font-size:1.25em}
+.puz{background:linear-gradient(160deg,#EAF7F1,#FFFFFF 55%)!important;border:3px solid #1E8A6E!important}
+.pz-top{display:flex;justify-content:flex-start;gap:14px;align-items:center}
+.pz-stars{font:900 22px Rubik,Arial,sans-serif;color:#C28A00}
+.pz-help{color:#2D3F57}
+.pz-poly{text-align:center;font:600 clamp(24px,3.4vw,36px) Rubik,Arial,sans-serif;color:#18304F;background:#fff;border-radius:18px;padding:12px;box-shadow:inset 0 0 0 2px #D5E9E1}
+.pz-tiles{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;min-height:76px}
+.pz-tiles button{font:800 clamp(22px,3vw,30px) Rubik,Arial,sans-serif;color:#fff;border:0;border-radius:18px;padding:14px 22px;min-width:96px;min-height:64px;cursor:pointer;box-shadow:0 6px 0 #0003;transition:transform .15s}
+.pz-tiles button:hover{transform:translateY(-4px) rotate(-2deg)}
+.pz-tiles button:nth-child(4n+1){background:#E07B2E}.pz-tiles button:nth-child(4n+2){background:#2F6DB5}.pz-tiles button:nth-child(4n+3){background:#C8445A}.pz-tiles button:nth-child(4n+4){background:#8B5CC7}
+.pz-tiles button.used{display:none}.pz-tiles{min-height:0!important}
+.pz-groups{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+.pz-g{border:3px dashed #9FC9B9;border-radius:22px;padding:12px;min-height:110px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#ffffffb3}
+.pz-g.full{border-style:solid;border-color:#1E8A6E}
+.pz-slot{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font:800 26px Rubik,Arial,sans-serif;color:#18304F;align-items:center}
+.pz-slot span.t{background:#18304F;color:#fff;border-radius:12px;padding:6px 14px;animation:in .3s ease}
+.pz-slot .fx{font:700 24px Rubik,Arial,sans-serif;color:#16705A;animation:in .4s ease}
+.pz-plus{font:900 34px Rubik,Arial,sans-serif;color:#1E8A6E}
+.pz-res{text-align:center;font:700 20px Rubik,Arial,sans-serif;min-height:30px}
+.pz-res .ok{display:inline-block;background:#1E8A6E;color:#fff;border-radius:18px;padding:12px 22px;animation:jump .5s ease}
+.pz-res .no{display:inline-block;background:#FBE5E9;color:#A8354A;border-radius:18px;padding:12px 22px;animation:shake .35s}
+.pz-res .big{font-size:clamp(24px,3vw,32px)}
+.pz-res .k1{color:#FFD25A}
+@media(max-width:600px){.pz-groups{grid-template-columns:minmax(0,1fr)}.pz-plus{text-align:center}}
+.so-start[hidden],.so-end[hidden],.so-play[hidden]{display:none!important}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.mode button{display:flex;flex-direction:column;align-items:center;gap:2px;background:#ffffff12;color:#fff;border:2px solid #ffffff2a;border-radius:20px;padding:14px 10px;min-height:64px;cursor:pointer;font:inherit}
+.mode button b{font:800 17px Rubik,Arial,sans-serif}.mode button small{color:#AFC0D4;font-size:13px}
+.mode button[aria-pressed=true]{background:#1E8A6E;border-color:#7FD8C0;box-shadow:0 8px 20px #1E8A6E55}
+.mode button[aria-pressed=true] small{color:#DFF3EC}
+#batat.m-home .class-only{display:none}#batat.m-class .home-only{display:none}
+#batat.m-class #gA,#batat.m-class #gC,#batat.m-class #gw{display:grid}
+.solo{background:linear-gradient(165deg,#FFFFFF,#EEF6FF)!important;border:3px solid #2F6DB5!important;min-height:360px}
+.so-start,.so-end{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.so-ic{font-size:44px;width:84px;height:84px;display:grid;place-items:center;border-radius:26px;background:#2F6DB5;color:#fff;margin:0}
+.btn.big{font-size:18px;padding:14px 34px;min-height:54px}
+.so-bar{display:flex;justify-content:space-between;font:700 14px Rubik,Arial,sans-serif;color:#22558F}
+.so-prog{height:10px;border-radius:99px;background:#DCE8F7;overflow:hidden}.so-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2F6DB5,#1E8A6E);transition:width .35s}
+.so-q{font:800 clamp(18px,2.4vw,22px) Rubik,Arial,sans-serif;color:#18304F;text-align:center}
+.so-e .m{font-size:clamp(24px,5vw,34px)!important}
+.so-opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.so-opts button{display:flex;align-items:center;gap:12px;font:600 clamp(17px,2.2vw,20px) Rubik,Arial,sans-serif;color:#18304F;background:#fff;border:2px solid #CFDDEE;border-radius:16px;padding:12px 14px;min-height:60px;cursor:pointer;text-align:left}
+.so-opts button b{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#2F6DB5;color:#fff;font-size:14px}
+.so-opts button.good{background:#DFF3EC;border-color:#1E8A6E}.so-opts button.good b{background:#1E8A6E}
+.so-opts button.bad{background:#FBE5E9;border-color:#C8445A;animation:shake .35s}.so-opts button.bad b{background:#C8445A}
+.so-opts button:disabled{cursor:default}
+.so-hint{background:#FFF6DA;border-left:5px solid #C28A00;border-radius:12px;padding:10px 14px;color:#5C4500}
+.so-stars{font-size:48px;color:#C28A00;letter-spacing:6px;margin:0}
+@media(max-width:600px){.so-opts{grid-template-columns:minmax(0,1fr)}.mode button b{font-size:15px}.mode button small{font-size:12px}
+ .stage{padding:18px!important}.stage .art{display:none}.card{padding:16px!important}
+ .pz-tiles button{min-width:72px;padding:12px 14px}.pz-slot{font-size:20px}.pz-slot .fx{font-size:18px}.pz-poly{font-size:22px}
+ .xp{padding:4px 12px 4px 4px;gap:8px}.xp .xpbar,.xp small{display:none}.xp .lvb{width:34px;height:34px;font-size:15px}
+ .prog{position:static!important;margin-left:0}}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px}
+.pager button{font:600 16px Rubik,Arial,sans-serif;background:var(--navy);color:#fff;border:0;border-radius:16px;padding:14px 22px;min-height:52px;cursor:pointer}
+.pager button[disabled]{visibility:hidden}
+@media(max-width:820px){.grid,.grid.g3{grid-template-columns:minmax(0,1fr)}.grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){body{font-size:17px}.stage{padding:20px;gap:16px;flex-wrap:wrap}.stage .n{width:56px;height:56px;font-size:28px;border-radius:16px}.stage .t{margin-left:0}.card{padding:20px}.guess button{font-size:22px}table{font-size:14px}}
+</style>
+<main class="wrap">
+
+<section role="tabpanel" id="sedel" aria-labelledby="t-sedel">
+<div class="stage"><div class="art"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></div><div class="n">1</div><span class="lvchip">ҮЕ 1 / 5</span><div><h2>Сэдэлжүүлэлт</h2><p>Талбайн оньсого, өнөөдрийн даалгавар, халаалт</p></div><span class="t">5 минут</span></div>
+<div class="card hook">
+<div class="hk-top"><span class="chip">Талбайн оньсого</span><span class="hk-src">Сурах бичиг, 52-р хуудас</span></div>
+<h3 class="hk-title">Дөрвөн хэсгийг нэг тэгш өнцөгт болгож чадах уу?</h3>
+<p>Талбай нь <b>2xy</b>, <b>5y</b>, <b>4x</b>, <b>10</b> байх дөрвөн тэгш өнцөгт байна. Тэдгээрийг нийлүүлбэл нийт талбай <b>2xy + 5y + 4x + 10</b> болно. Энэ том тэгш өнцөгтийн урт, өргөн юу вэ?</p>
+<div class="hk-grid">
+<div class="hk-stage">
+<svg viewBox="0 0 420 260" id="hkSvg" aria-label="x, y-ийн утгаас хамаарч өөрчлөгдөх талбайн загвар"></svg>
+<div class="hk-slider"><label for="hkX">x =</label><input type="range" id="hkX" min="1" max="6" step="1" value="3"><b id="hkXv">3</b></div>
+<div class="hk-slider"><label for="hkY">y =</label><input type="range" id="hkY" min="1" max="5" step="1" value="2"><b id="hkYv">2</b></div>
+</div>
+<div class="hk-side">
+<div class="hk-read"><div><span>2xy + 5y + 4x + 10</span><b id="hkS">?</b></div><div><span>Урт</span><b id="hkL">?</b></div><div class="q"><span>Өргөн</span><b id="hkW">?</b></div></div>
+<div class="btns"><button class="btn" id="hkJoin">Нийлүүлэх</button><button class="btn o" id="hkAdd">Хүснэгтэд нэмэх</button></div>
+<div class="scroll"><table class="hk-t"><thead><tr><th>x</th><th>y</th><th>Талбай</th><th>Урт × өргөн</th></tr></thead><tbody id="hkT"><tr class="empty"><td colspan="4">Хүснэгт хоосон байна</td></tr></tbody></table></div>
+</div>
+</div>
+<div class="hk-guess">
+<p class="hk-q">Таамаглал: 2xy + 5y + 4x + 10 = ?</p>
+<div class="guess" id="guess"><button aria-pressed="false">(2x + 2)(y + 5)</button><button aria-pressed="false">(2x + 5)(y + 2)</button><button aria-pressed="false">(x + 5)(2y + 2)</button><button aria-pressed="false">2(xy + 5)</button></div>
+<p class="soft" id="gmsg">«Нийлүүлэх» дарж хэсгүүдийг нийлүүлээд, таамаглалаа сонго.</p>
+<div class="btns"><button class="btn" id="hkRev">Нууцыг тайлах</button></div>
+<div class="hk-ans" id="hkAns" hidden><p>2xy + 5y + 4x + 10 = <span class="k1">y(2x + 5)</span> + <span class="k1">2(2x + 5)</span> = <b>(2x + 5)(y + 2)</b></p><p class="soft">Гишүүдийг хоёр хоёроор нь <b>бүлэглэж</b>, ерөнхий үржигдэхүүнийг гаргасан. Үүнийг <b>бүлэглэх арга</b> гэнэ!</p></div>
+</div>
+</div>
+<h3 class="h">Өнөөдрийн даалгавар</h3>
+<div class="grid g3 quests">
+<div class="card quest"><div class="qi">1</div><div><h3>Гаргагч</h3><p>Ерөнхий үржигдэхүүнийг хаалтнаас гаргана.</p><span class="rw">+ Гаргагчийн тэмдэг</span></div></div>
+<div class="card quest"><div class="qi">2</div><div><h3>Бүлэглэгч</h3><p>Гишүүдийг зөв бүлэглэж сурна.</p><span class="rw">+ Бүлэглэгчийн тэмдэг</span></div></div>
+<div class="card quest"><div class="qi">3</div><div><h3>Задлагч</h3><p>Олон гишүүнтийг үржигдэхүүн болгон задалж, үржүүлж шалгана.</p><span class="rw">+ Задлагчийн тэмдэг</span></div></div>
+</div>
+<h3 class="h">Халаалт — ерөнхий үржигдэхүүнийг гарга</h3>
+<div class="grid g3 warm">
+<div class="card mini" tabindex="0" role="button"><span class="chip">Халаалт 1</span><h3>Хаалтнаас гарга</h3><div class="eq"><span class="m">3x + 12</span></div><p class="hint">Товшиж шалга</p><p class="out">3(x + 4)</p></div>
+<div class="card mini" tabindex="0" role="button"><span class="chip">Халаалт 2</span><h3>Хаалтнаас гарга</h3><div class="eq"><span class="m">ab − ac</span></div><p class="hint">Товшиж шалга</p><p class="out">a(b − c)</p></div>
+<div class="card mini" tabindex="0" role="button"><span class="chip">Халаалт 3</span><h3>Хаалтнаас гарга</h3><div class="eq"><span class="m">6y² + 9y</span></div><p class="hint">Товшиж шалга</p><p class="out">3y(2y + 3)</p></div>
+<div class="card mini" tabindex="0" role="button"><span class="chip">Халаалт 4</span><h3>Хаалт ч гэсэн үржигдэхүүн!</h3><div class="eq"><span class="m">x(a + b) + 2(a + b)</span></div><p class="hint">(a + b) хоёуланд байна...</p><p class="out">(a + b)(x + 2)</p></div>
+<div class="card mini" tabindex="0" role="button"><span class="chip">Халаалт 5</span><h3>Хаалтнаас гарга</h3><div class="eq"><span class="m">5(m − n) − k(m − n)</span></div><p class="hint">Товшиж шалга</p><p class="out">(m − n)(5 − k)</p></div>
+<div class="card mini" tabindex="0" role="button"><span class="chip">Халаалт 6</span><h3>Тэмдэг</h3><div class="eq"><span class="m">−a − b = −( ? )</span></div><p class="hint">Товшиж шалга</p><p class="out">−(a + b)</p></div>
+</div>
+</section>
+
+<section role="tabpanel" id="shine" aria-labelledby="t-shine">
+<div class="stage"><div class="art"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/></svg></div><div class="n">2</div><span class="lvchip">ҮЕ 2 / 5</span><div><h2>Шинэ мэдлэг</h2><p>Бүлэглэх аргын 3 алхам, жишээ 8, тэмдэг анхаарах</p></div><span class="t">15 минут</span></div>
+<div class="toc" aria-label="Хэсгийн агуулга"><button data-go="go-alg">① Алгоритм</button><button data-go="go-see">② Нүдээр харах</button><button data-go="go-ex">③ Жишээ 8</button><button data-go="go-sign">④ Тэмдэг</button><button data-go="go-more">⑤ Нэмэлт</button><button data-go="go-err">⑥ Алдаа</button></div>
+<div class="card def" id="go-alg">
+<span class="chip">Бүлэглэх арга · 3 алхам</span>
+<h3>Олон гишүүнтийг үржигдэхүүн болгон задлах дараалал</h3>
+<div class="grid g3">
+<div class="eq" style="text-align:left"><b style="color:#FFD25A">I.</b> Бүх гишүүнд орсон ерөнхий үржигдэхүүн байвал түүнийг <b>хаалтнаас гарга</b>.</div>
+<div class="eq" style="text-align:left"><b style="color:#FFD25A">II.</b> Байхгүй бол ерөнхий үржигдэхүүнтэй гишүүдийг <b>бүлэглэж</b>, бүлэг тус бүрээс ерөнхий үржигдэхүүнийг гарга.</div>
+<div class="eq" style="text-align:left"><b style="color:#FFD25A">III.</b> Хаалтад үлдсэн илэрхийллүүд <b>ижил</b> бол түүнийг нэг гишүүн мэтээр үзэж, хаалтнаас гарга.</div>
+</div>
+<p style="color:#C5D3E3">Анхаар: бүлэг бүрт <b style="color:#fff">ерөнхий үржигдэхүүн</b> байхаар бүлэглэ.</p>
+</div>
+<div class="card demo" style="margin-top:20px" id="go-see"><span class="chip">Нүдээр харах</span><h3>Бүлэглэх → гаргах → дахин гаргах</h3>
+<div class="flow">
+<div><p class="gl">Олон гишүүнт</p><div class="eq"><span class="m">3xy + 9x + 4y + 12</span></div></div><span class="arr">→</span>
+<div><p class="gl">1. Бүлэглэ</p><div class="eq"><span class="m">(3xy + 9x) + (4y + 12)</span></div></div><span class="arr">→</span>
+<div><p class="gl">2. Бүлэг бүрээс гарга</p><div class="eq"><span class="m">3x<span class="k1">(y + 3)</span> + 4<span class="k1">(y + 3)</span></span></div></div><span class="arr">→</span>
+<div><p class="gl">3. Ижил хаалтыг гарга</p><div class="eq ok"><span class="m"><span class="k1">(y + 3)</span>(3x + 4)</span></div></div>
+</div>
+<p class="soft">Улбар шар өнгөтэй <b>(y + 3)</b> нь хоёр бүлэгт хоёуланд байгаа тул түүнийг нэг үржигдэхүүн мэт хаалтнаас гаргана.</p></div>
+<h3 class="h" id="go-ex">Жишээ 8 (сурах бичиг)</h3>
+<div class="grid">
+<div class="card steps"><span class="chip">Жишээ 8 а</span><h3>Бүлэглэх аргаар задал</h3><div class="eq"><span class="m">3xy + 9x + 4y + 12</span></div><ol class="sol"><li><span>Бүлэглэнэ: (3xy + 9x) + (4y + 12)<small class="why">Эхний хоёр гишүүнд 3x, сүүлийн хоёрт 4 ерөнхий</small></span></li><li><span><span class="m">3x<span class="k1">(y + 3)</span> + 4<span class="k1">(y + 3)</span></span><small class="why">Бүлэг тус бүрээс ерөнхий үржигдэхүүнийг гаргасан</small></span></li><li><span><span class="m"><span class="k1">(y + 3)</span>(3x + 4)</span><small class="why">(y + 3)-ыг хаалтнаас гаргана</small></span></li><li class="ans"><span>Шалгалт: (y + 3)(3x + 4) = 3xy + 4y + 9x + 12 — зөв!<small class="why">Үржүүлж шалгах нь хамгийн найдвартай</small></span></li></ol><div class="btns"><button class="btn nx">Дараагийн алхам</button><button class="btn o rs">Дахин</button></div></div>
+<div class="card steps"><span class="chip">Жишээ 8 б</span><h3>Бүлэглэх аргаар задал</h3><div class="eq"><span class="m">ax − bx + ca − cb</span></div><ol class="sol"><li><span>(ax − bx) + (ca − cb)</span></li><li><span><span class="m">x<span class="k1">(a − b)</span> + c<span class="k1">(a − b)</span></span><small class="why">Эхний бүлгээс x, хоёрдугаараас c</small></span></li><li class="ans"><span><span class="m"><span class="k1">(a − b)</span>(x + c)</span></span></li></ol><div class="btns"><button class="btn nx">Дараагийн алхам</button><button class="btn o rs">Дахин</button></div></div>
+<div class="card steps wide"><span class="chip">Жишээ 8 в</span><h3>Сөрөг тэмдэгтэй</h3><div class="eq"><span class="m">4x² + x − 8xy − 2y</span></div><ol class="sol"><li><span>(4x² + x) + (−8xy − 2y)</span></li><li><span><span class="m">x<span class="k1">(4x + 1)</span> − 2y<span class="k1">(4x + 1)</span></span><small class="why">Хоёр дахь бүлгээс −2y гаргавал хаалтад (4x + 1) үлдэнэ</small></span></li><li class="ans"><span><span class="m"><span class="k1">(4x + 1)</span>(x − 2y)</span></span></li></ol><div class="btns"><button class="btn nx">Дараагийн алхам</button><button class="btn o rs">Дахин</button></div></div>
+</div>
+<h3 class="h" id="go-sign">Тэмдэг ба бүлэглэх сонголт</h3>
+<div class="grid">
+<div class="card"><span class="chip">Санамж</span><h3>Хаалтны өмнө «−» гаргавал тэмдэг солигдоно</h3>
+<div class="eq"><span class="m">a + b = −(−a − b)</span></div><div class="eq"><span class="m">−2m + 2 = −2(m − 1)</span></div>
+<p class="plain">Хаалтанд үлдэх илэрхийлэл нөгөө бүлгийнхтэй ижил байхаар тэмдгээ сонго!</p></div>
+<div class="card steps"><span class="chip">Дасгал 43 а</span><h3>Тэмдэгтэй бүлэглэх</h3><div class="eq"><span class="m">km − k − 2m + 2</span></div><ol class="sol"><li><span>(km − k) + (−2m + 2)</span></li><li><span><span class="m">k<span class="k1">(m − 1)</span> − 2<span class="k1">(m − 1)</span></span><small class="why">−2-ыг гаргавал −2m + 2 = −2(m − 1)</small></span></li><li class="ans"><span><span class="m"><span class="k1">(m − 1)</span>(k − 2)</span></span></li></ol><div class="btns"><button class="btn nx">Дараагийн алхам</button><button class="btn o rs">Дахин</button></div></div>
+<div class="card steps"><span class="chip">Дасгал 42 в</span><h3>Өөр бүлэглэлт</h3><div class="eq"><span class="m">by + 4y + 4x + bx</span></div><ol class="sol"><li><span>Аль ч хоёр гишүүнийг бүлэглэж болно: (by + 4y) + (4x + bx)</span></li><li><span><span class="m">y<span class="k1">(b + 4)</span> + x<span class="k1">(4 + b)</span></span><small class="why">4 + b = b + 4 тул хаалтууд ижил</small></span></li><li class="ans"><span><span class="m"><span class="k1">(b + 4)</span>(x + y)</span><small class="why">Өөрөөр: (by + bx) + (4y + 4x) = b(x + y) + 4(x + y) — хариу ижил!</small></span></li></ol><div class="btns"><button class="btn nx">Дараагийн алхам</button><button class="btn o rs">Дахин</button></div></div>
+<div class="card steps"><span class="chip">Дасгал 43 в</span><h3>Байрыг нь солиод бүлэглэ</h3><div class="eq"><span class="m">x² + y + x + xy</span></div><ol class="sol"><li><span>Ерөнхий үржигдэхүүнтэйг хамт бичнэ: x² + x + xy + y<small class="why">Гишүүдийн байрыг сольж болно</small></span></li><li><span><span class="m">x<span class="k1">(x + 1)</span> + y<span class="k1">(x + 1)</span></span></span></li><li class="ans"><span><span class="m"><span class="k1">(x + 1)</span>(x + y)</span></span></li></ol><div class="btns"><button class="btn nx">Дараагийн алхам</button><button class="btn o rs">Дахин</button></div></div>
+</div>
+<h3 class="h" id="go-more">Нэмэлт: гурван гишүүнт (Жишээ 9)</h3>
+<div class="grid">
+<div class="card steps"><span class="chip">Жишээ 9 а</span><h3>Дунд гишүүнийг хувааж бүлэглэ</h3><div class="eq"><span class="m">x² + 5x + 6</span></div><ol class="sol"><li><span>Үржвэр нь 6, нийлбэр нь 5 байх тоо: 2 ба 3<small class="why">5x = 2x + 3x</small></span></li><li><span>x² + 2x + 3x + 6 = (x² + 2x) + (3x + 6)</span></li><li><span><span class="m">x<span class="k1">(x + 2)</span> + 3<span class="k1">(x + 2)</span></span></span></li><li class="ans"><span><span class="m"><span class="k1">(x + 2)</span>(x + 3)</span><small class="why">Дараагийн хичээлд дэлгэрэнгүй үзнэ</small></span></li></ol><div class="btns"><button class="btn nx">Дараагийн алхам</button><button class="btn o rs">Дахин</button></div></div>
+<div class="card key"><span class="chip">Гол санаа</span>
+<div class="grid" style="grid-template-columns:minmax(0,1fr)">
+<div><p class="gl">1. Гарга</p><p>Бүх гишүүнд ерөнхий үржигдэхүүн байна уу?</p></div>
+<div><p class="gl">2. Бүлэглэ</p><p>Хоёр хоёроор нь, бүлэг бүрт ерөнхий үржигдэхүүнтэй байхаар</p></div>
+<div><p class="gl">3. Ижил хаалтыг гарга</p><p>Хаалтууд ижил биш бол өөрөөр бүлэглэ эсвэл тэмдгээ шалга</p></div>
+<div><p class="gl">4. Шалга</p><p>Үржүүлж анхны олон гишүүнт гарч байна уу?</p></div>
+</div></div>
+</div>
+<h3 class="h" id="go-err">Түгээмэл алдаа</h3>
+<div class="card"><div class="mist">
+<div class="bad"><b>Буруу:</b> x² + 2xy − x − 2y = x(x + 2y) − (x + 2y) = (x + 2y)·x<br><span class="soft">«−1»-ийг мартсан!</span></div>
+<div class="good"><b>Зөв:</b> x(x + 2y) − 1(x + 2y) = (x + 2y)(x − 1)</div>
+<div class="bad"><b>Буруу:</b> km − k − 2m + 2 = k(m − 1) − 2(m + 1)<br><span class="soft">Хаалтууд ижил биш — тэмдгээ буруу гаргасан</span></div>
+<div class="good"><b>Зөв:</b> −2m + 2 = −2(m − 1) → (m − 1)(k − 2)</div>
+</div><p class="plain" style="margin-top:14px">Хаалтууд ижил гарахгүй бол: тэмдгээ шалга, эсвэл өөрөөр бүлэглэ!</p></div>
+</section>
+
+<section role="tabpanel" id="batat" aria-labelledby="t-batat">
+<div class="stage"><div class="art"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></svg></div><div class="n">3</div><span class="lvchip">ҮЕ 3 / 5</span><div><h2>Бататгал</h2><p>Ангиараа тоглоод, дараа нь дасгалаа шалга</p></div><span class="t">12 минут</span></div>
+<div class="prog"><span>Зөв бодсон</span><b id="pgn">0</b><span>/ <span id="pgt">0</span></span><div class="bar"><i id="pgb"></i></div></div>
+<div class="mode" id="mode" role="tablist" aria-label="Бататгалын горим"><button data-m="home" aria-pressed="true"><b>Гэртээ бие даан</b><small>Утсаар, өөрийн хурдаар</small></button><button data-m="class" aria-pressed="false"><b>Ангид хамтдаа</b><small>Нэг дэлгэцээр тоглох</small></button></div>
+<div class="home-only">
+<h3 class="h" style="margin-top:0">Өөрийгөө сорь</h3>
+<div class="card solo" id="solo">
+<div class="so-start" id="soStart"><p class="so-ic">✎</p><h3>16 асуулт · 4 үе</h3><p>Асуулт нэг нэгээрээ гарна. Гацвал <b>Зөвлөгөө</b> товч тусална. Хариулсны дараа тайлбар гарна.</p><p class="soft" id="soBest"></p><button class="btn big" id="soGo">Эхлэх</button></div>
+<div class="so-play" id="soPlay" hidden>
+<div class="so-bar"><span id="soLv"></span><span id="soCnt"></span></div>
+<div class="so-prog"><i id="soPg"></i></div>
+<p class="so-q" id="soQ"></p>
+<div class="eq so-e" id="soE"></div>
+<div class="so-opts" id="soO"></div>
+<p class="so-hint" id="soH" hidden></p>
+<p class="fb" id="soFb" aria-live="polite"></p>
+<div class="btns" style="justify-content:center"><button class="btn o" id="soHint">Зөвлөгөө</button><button class="btn" id="soNext" hidden>Дараах →</button></div>
+</div>
+<div class="so-end" id="soEnd" hidden><p class="so-stars" id="soStars"></p><h3 id="soT"></h3><p id="soS"></p><div class="btns" style="justify-content:center"><button class="btn" id="soRetry" hidden>Алдсан асуултаа дахин бодох</button><button class="btn o" id="soAgain">Дахин эхлэх</button></div></div>
+</div>
+</div>
+<h3 class="h">Бүлэглэлтийн оньсого</h3>
+<div class="card puz" id="puz">
+<div class="pz-top"><span class="chip" id="pzNo">Оньсого 1 / 6</span><span class="pz-stars" id="pzStars">★ 0</span></div>
+<p class="pz-help">Хоёр гишүүнийг товшиж <b>1-р бүлэгт</b> оруул. Үлдсэн хоёр нь <b>2-р бүлэг</b> болно. Хаалтууд ижил гарвал оньсого тайлагдана!</p>
+<div class="pz-poly" id="pzPoly"></div>
+<div class="pz-tiles" id="pzTiles"></div>
+<div class="pz-groups"><div class="pz-g" id="pzG1"><span class="gl">1-р бүлэг</span><div class="pz-slot"></div></div><span class="pz-plus">+</span><div class="pz-g" id="pzG2"><span class="gl">2-р бүлэг</span><div class="pz-slot"></div></div></div>
+<div class="pz-res" id="pzRes" aria-live="polite"></div>
+<div class="btns" style="justify-content:center"><button class="btn o" id="pzReset">Дахин бүлэглэх</button><button class="btn" id="pzNext" hidden>Дараагийн оньсого →</button></div>
+</div>
+<div class="class-only"><h3 class="h">Ангийн тоглоом — нэг дэлгэцээр, хүн бүр ганцаараа</h3>
+<div class="game" id="game">
+<div class="gscreen on" id="tSetup">
+<svg class="owl big" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="70" rx="42" ry="44" fill="#8B5E3C"/><ellipse cx="60" cy="82" rx="28" ry="30" fill="#F2D6B3"/><path d="M22 40 L34 18 L46 36Z M98 40 L86 18 L74 36Z" fill="#8B5E3C"/><circle cx="44" cy="56" r="16" fill="#fff"/><circle cx="76" cy="56" r="16" fill="#fff"/><circle class="pu" cx="46" cy="58" r="7" fill="#18304F"/><circle class="pu" cx="74" cy="58" r="7" fill="#18304F"/><path d="M54 70 L60 80 L66 70Z" fill="#FFB020"/><path class="mo" d="M48 92 Q60 102 72 92" stroke="#8B5E3C" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="36" y="22" width="48" height="10" rx="3" fill="#18304F"/><rect x="54" y="10" width="12" height="14" fill="#18304F"/><path d="M84 27 L96 40" stroke="#FFD25A" stroke-width="3"/></svg>
+<h3 class="gtitle">Бүлэглэлтийн адал явдал</h3>
+<p>Ангиараа нэг дэлгэцээр тоглоно. Асуулт бүрт компьютер <b>нэг сурагчийг санамсаргүй сонгоно</b>. Хариултаа (A, B, C, D) хэлэхэд багш түүнийг дэлгэц дээр товшино.</p>
+<div class="tset">
+<div><p class="tl">Нэг асуултын хугацаа</p><div class="tseg" id="tT"><button data-t="20">20 сек</button><button data-t="30" class="on">30 сек</button><button data-t="45">45 сек</button><button data-t="60">60 сек</button></div></div>
+<div><p class="tl">Ангийн сурагчийн тоо (нэр оруулахгүй бол)</p><div class="tnum"><button id="tMinus" aria-label="Хасах">−</button><b id="tCnt">25</b><button id="tPlus" aria-label="Нэмэх">+</button></div></div>
+</div>
+<label class="tarea"><span class="tl">Сурагчдын нэр — мөр бүрт нэг нэр (заавал биш).</span><textarea id="tList" rows="4" placeholder="Бат&#10;Сараа&#10;Тэмүүлэн&#10;..."></textarea></label>
+<div class="btns" style="justify-content:center"><button class="gbtn" id="tGo">Тоглоом эхлүүлэх ▶</button><button class="gbtn alt" id="tFs">Бүтэн дэлгэц ⛶</button></div>
+<p class="tkeys">Товчлуур: <b>A B C D</b> — сурагчийн хариулт, <b>Space</b> — дараах, <b>R</b> — өөр сурагч, <b>F</b> — бүтэн дэлгэц</p>
+</div>
+<div class="gscreen" id="tPlay">
+<div class="ghud"><span class="glv" id="tLv"></span><span id="tNo"></span><button class="tfs" id="tFs2" aria-label="Бүтэн дэлгэц">⛶</button></div>
+<div class="tplayer"><span class="tl" style="margin:0!important" id="tWhoL">Хариулах сурагч</span><b id="tWho">—</b><button class="tre" id="tRe">↻ Өөр сурагч</button></div>
+<div class="tmain">
+<div class="tqwrap">
+<div class="gask"><div class="gmas" id="tMas"><svg class="owl" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="70" rx="42" ry="44" fill="#8B5E3C"/><ellipse cx="60" cy="82" rx="28" ry="30" fill="#F2D6B3"/><path d="M22 40 L34 18 L46 36Z M98 40 L86 18 L74 36Z" fill="#8B5E3C"/><circle cx="44" cy="56" r="16" fill="#fff"/><circle cx="76" cy="56" r="16" fill="#fff"/><circle class="pu" cx="46" cy="58" r="7" fill="#18304F"/><circle class="pu" cx="74" cy="58" r="7" fill="#18304F"/><path d="M54 70 L60 80 L66 70Z" fill="#FFB020"/><path class="mo" d="M48 92 Q60 102 72 92" stroke="#8B5E3C" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="36" y="22" width="48" height="10" rx="3" fill="#18304F"/><rect x="54" y="10" width="12" height="14" fill="#18304F"/><path d="M84 27 L96 40" stroke="#FFD25A" stroke-width="3"/></svg><svg class="dragon" viewBox="0 0 140 120" aria-hidden="true"><path d="M30 90 Q10 60 30 40 Q50 20 80 30 Q115 40 115 70 Q115 100 80 105 Q50 108 30 90Z" fill="#C8445A"/><path d="M40 35 L35 10 L55 28Z M85 28 L95 5 L100 33Z" fill="#8E2A3C"/><circle cx="62" cy="58" r="11" fill="#FFD25A"/><circle cx="92" cy="58" r="11" fill="#FFD25A"/><circle cx="64" cy="60" r="5" fill="#18304F"/><circle cx="90" cy="60" r="5" fill="#18304F"/><path d="M60 84 Q77 94 96 84" stroke="#18304F" stroke-width="4" fill="none"/><path d="M66 86 L70 93 L74 87 M84 87 L88 93 L92 86" fill="#fff"/><path d="M115 70 Q135 60 132 40" stroke="#C8445A" stroke-width="8" fill="none" stroke-linecap="round"/></svg></div><p class="gq" id="tQ"></p></div>
+<div class="geq" id="tE"></div>
+</div>
+<div class="tclock" id="tClock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="tr"/><circle cx="50" cy="50" r="44" class="tf" id="tArc"/></svg><b id="tSec">30</b></div>
+</div>
+<div class="gopts big" id="tO"></div>
+<p class="gfb" id="tEx" aria-live="polite"></p>
+<div class="btns" style="justify-content:center"><button class="gbtn" id="tNext" hidden>Дараагийн асуулт →</button></div>
+<div class="tboard" id="tBoard"></div>
+</div>
+<div class="gscreen" id="tLevel"><div class="gmas lvl" id="tLvM"><svg class="owl" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="70" rx="42" ry="44" fill="#8B5E3C"/><ellipse cx="60" cy="82" rx="28" ry="30" fill="#F2D6B3"/><path d="M22 40 L34 18 L46 36Z M98 40 L86 18 L74 36Z" fill="#8B5E3C"/><circle cx="44" cy="56" r="16" fill="#fff"/><circle cx="76" cy="56" r="16" fill="#fff"/><circle class="pu" cx="46" cy="58" r="7" fill="#18304F"/><circle class="pu" cx="74" cy="58" r="7" fill="#18304F"/><path d="M54 70 L60 80 L66 70Z" fill="#FFB020"/><path class="mo" d="M48 92 Q60 102 72 92" stroke="#8B5E3C" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="36" y="22" width="48" height="10" rx="3" fill="#18304F"/><rect x="54" y="10" width="12" height="14" fill="#18304F"/><path d="M84 27 L96 40" stroke="#FFD25A" stroke-width="3"/></svg><svg class="dragon" viewBox="0 0 140 120" aria-hidden="true"><path d="M30 90 Q10 60 30 40 Q50 20 80 30 Q115 40 115 70 Q115 100 80 105 Q50 108 30 90Z" fill="#C8445A"/><path d="M40 35 L35 10 L55 28Z M85 28 L95 5 L100 33Z" fill="#8E2A3C"/><circle cx="62" cy="58" r="11" fill="#FFD25A"/><circle cx="92" cy="58" r="11" fill="#FFD25A"/><circle cx="64" cy="60" r="5" fill="#18304F"/><circle cx="90" cy="60" r="5" fill="#18304F"/><path d="M60 84 Q77 94 96 84" stroke="#18304F" stroke-width="4" fill="none"/><path d="M66 86 L70 93 L74 87 M84 87 L88 93 L92 86" fill="#fff"/><path d="M115 70 Q135 60 132 40" stroke="#C8445A" stroke-width="8" fill="none" stroke-linecap="round"/></svg></div><p class="gbig" id="tLvT"></p><p id="tLvS"></p><div class="tboard" id="tBoard2"></div></div>
+<div class="gscreen" id="tEnd">
+<p class="gbig" id="tWin" style="margin-top:10px"></p>
+<div class="podium" id="tPod"></div>
+<p id="tAll"></p>
+<div class="btns" style="justify-content:center"><button class="gbtn" id="tAgain">Дахин тоглох ↻</button></div>
+</div>
+<span class="gpop" id="tPop"></span>
+<div class="confetti" id="gConf" aria-hidden="true"></div>
+</div></div>
+<h3 class="h">1. Шидэт тооцоо: бүлэглэж толгойгоор бод</h3>
+<div class="grid" id="gA"></div><div id="gB" hidden></div>
+<h3 class="h">2. Зөв задаргааг сонго (42–44-р дасгал)</h3>
+<div class="grid" id="gC"></div>
+<h3 class="h">Хэрэглээний бодлого</h3>
+<div style="display:grid;gap:20px" id="gw"></div>
+</section>
+
+<section role="tabpanel" id="unelg" aria-labelledby="t-unelg">
+<div class="stage"><div class="art"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></div><div class="n">4</div><span class="lvchip">ҮЕ 4 / 5</span><div><h2>Үнэлгээ</h2><p>Гарах тасалбар: 4 даалгаврыг бие дааж бодоод, дараа нь шалга</p></div><span class="t">6 минут</span></div>
+<div class="grid g4">
+<div class="card mini" tabindex="0" role="button"><span class="chip">1</span><h3>Задал</h3><div class="eq"><span class="m">5a + 5b + ka + kb</span></div><p class="hint">Товшиж шалга</p><p class="out">(a + b)(5 + k)</p></div>
+<div class="card mini" tabindex="0" role="button"><span class="chip">2</span><h3>Задал</h3><div class="eq"><span class="m">xy − 3x + 2y − 6</span></div><p class="hint">Товшиж шалга</p><p class="out">(y − 3)(x + 2)</p></div>
+<div class="card mini" tabindex="0" role="button"><span class="chip">3</span><h3>Хоосон зайг нөхөөрэй</h3><div class="eq"><span class="m">ax + ay + bx + …</span></div><p class="hint">Товшиж шалга</p><p class="out">by → (x + y)(a + b)</p></div>
+<div class="card mini" tabindex="0" role="button"><span class="chip">4</span><h3>Задал</h3><div class="eq"><span class="m">a² − ab + a − b</span></div><p class="hint">Товшиж шалга</p><p class="out">(a − b)(a + 1)</p></div>
+</div>
+<p class="soft" style="margin-top:14px">4 зөв — бүрэн эзэмшсэн · 3 — сайн · 2 — давтлага хэрэгтэй · 0–1 — дахин тайлбар хэрэгтэй</p>
+<h3 class="h">Өөрийгөө үнэл</h3>
+<div class="card">
+<div id="self" style="display:grid;gap:12px"></div>
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px">
+<p style="font:700 20px Rubik,Arial,sans-serif" id="score">Нийт: 0 / 12</p><p class="soft" id="smsg">Мөр бүрт нэг оноо сонго</p></div>
+</div>
+<p class="flag" style="margin-top:20px"><b>Санаж яв:</b> гарга → бүлэглэ → ижил хаалтыг гарга → үржүүлж шалга.</p>
+</section>
+
+<section role="tabpanel" id="ger" aria-labelledby="t-ger">
+<div class="stage"><div class="art"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg></div><div class="n">5</div><span class="lvchip">ҮЕ 5 / 5</span><div><h2>Гэрийн даалгавар</h2><p>Сурах бичиг, 52-р хуудас</p></div><span class="t">2 минут</span></div>
+<div class="grid">
+<div class="card"><span class="chip">Дасгал 42</span><h3>Бүлэглэх аргаар задал</h3><p>б, в, д хэсэг</p><div class="eq"><span class="m">2m + 2n + km + kn</span></div></div>
+<div class="card"><span class="chip">Дасгал 43</span><h3>Бүлэглэх аргаар задал</h3><p>в, г, е, з, и, к хэсэг — тэмдгээ анхаар!</p><div class="eq"><span class="m">6m³ − 12mn + m²n − 2n²</span></div></div>
+<div class="card wide"><span class="chip">Дасгал 44</span><h3>Цэгийн оронд ямар нэмэгдэхүүн байх вэ?</h3><p>б, г хэсэг</p><div class="grid"><div class="eq"><span class="m">mc + c − mb − …</span></div><div class="eq"><span class="m">m²n − mn − 2m + …</span></div></div></div>
+</div>
+<details class="card" style="margin-top:20px"><summary style="cursor:pointer;font:700 16px Rubik,Arial,sans-serif;color:var(--ct)">Багшид: гэрийн даалгаврын хариу</summary>
+<p><b>42:</b> б) (m + n)(2 + k); в) (b + 4)(x + y); д) (b − c)(3 + a).</p>
+<p><b>43:</b> в) (x + 1)(x + y); г) (2y − 3)(x − y); е) (2b − a)(4b − 9); з) (m² − 2n)(6m + n); и) (x² + y²)(x − y); к) (m + n)(m² − n).</p>
+<p><b>44:</b> б) −b → (m + 1)(c − b); г) +2 → (m − 1)(mn − 2).</p></details>
+</section>
+
+<div class="xp" id="xp" aria-live="polite"><span class="lvb" id="xpL">1</span><div><span>Ангийн XP: <b id="xpN">0</b></span><div class="xpbar"><i id="xpB"></i></div><small id="xpS">Дараагийн түвшин хүртэл 100 XP</small></div></div><div class="toast" id="toast"></div>
+<div class="pager"><button id="prev">← Өмнөх хэсэг</button><button id="next">Дараагийн хэсэг →</button></div>
+</main>
+
+<style>
+body{background:#F6F3EC;background-image:radial-gradient(#E3DDCF 1.2px,transparent 1.2px);background-size:24px 24px}
+:root[data-theme=dark] body{background-color:#0F1826;background-image:radial-gradient(#1C2B44 1.2px,transparent 1.2px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{background-color:#0F1826;background-image:radial-gradient(#1C2B44 1.2px,transparent 1.2px)}}
+h1,h2,h3{font-family:Nunito,Rubik,Arial,sans-serif;font-weight:800;letter-spacing:-.01em}
+header{background:radial-gradient(circle at 15% 20%,#2B5C96 0,transparent 45%),radial-gradient(circle at 90% 90%,#3A2F7A 0,transparent 40%),#18304F;padding-bottom:0}
+header h1{font-size:clamp(40px,6vw,64px)}
+.hd{padding:44px 0 34px}
+.meta span{background:#ffffff1f;border:1px solid #ffffff26}
+.scene{position:relative}
+.scene svg{width:100%;height:auto;display:block;border-radius:28px;box-shadow:0 24px 50px #0006}
+.badge{position:absolute;left:-18px;bottom:-22px;font-size:.8em;background:#fff;color:#18304F;border-radius:20px;padding:12px 20px;box-shadow:0 14px 30px #0005;transform:rotate(-3deg)}
+.badge .m{font-size:28px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:0;margin-bottom:-64px;position:relative;z-index:2}
+nav::before{display:none}
+nav button{background:var(--card);color:var(--ink);border-radius:22px;padding:16px 8px 14px;box-shadow:0 10px 28px #18304F26;gap:6px;transition:transform .2s,box-shadow .2s;border:2px solid transparent}
+nav button:hover{transform:translateY(-3px)}
+nav button i{width:52px;height:52px;border:0;border-radius:16px;background:color-mix(in srgb,var(--k) 16%,transparent);color:var(--k);transform:none}
+nav button i .ico{width:28px;height:28px}
+nav button em{position:absolute;top:10px;right:12px;font:800 13px Rubik,Arial,sans-serif;font-style:normal;color:var(--soft)}
+nav button span{font-weight:700}
+nav button small{color:var(--soft)}
+nav button[aria-selected=true]{border-color:var(--k);color:var(--ink);transform:translateY(-4px);box-shadow:0 16px 34px color-mix(in srgb,var(--k) 35%,transparent)}
+nav button[aria-selected=true] i{background:var(--k);color:#fff;transform:none;box-shadow:none}
+nav button.done i{background:color-mix(in srgb,var(--k) 16%,transparent)}
+nav button.done em::after{content:" ✓";color:#1E8A6E}
+main.wrap{padding-top:100px;padding-bottom:80px}
+.stage{position:relative;overflow:hidden;border:0;background:linear-gradient(120deg,var(--c),color-mix(in srgb,var(--c) 70%,#fff));color:#fff;border-radius:32px;padding:32px 36px;box-shadow:0 18px 40px color-mix(in srgb,var(--c) 30%,transparent)}
+.stage h2{color:#fff;font-size:clamp(30px,4.5vw,46px)}
+.stage p{color:#ffffffe6;font-size:18px}
+.stage .n{background:#ffffff33;color:#fff;border:2px solid #ffffff66}
+.stage .t{background:#fff;color:var(--ct);position:relative;z-index:1}
+.stage .art{position:absolute;right:150px;bottom:-60px;width:200px;height:200px;color:#fff;opacity:.18}
+.stage .art .ico{width:100%;height:100%}
+.h{font-size:26px}
+.h::before{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 6px var(--cbg)}
+.card{border:0;border-radius:26px;box-shadow:0 1px 0 #18304F0d,0 10px 30px #18304F14;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 1px 0 #18304F0d,0 16px 38px #18304F1f}
+.chip{background:var(--c);color:#fff;padding:6px 14px}
+.def .chip{background:#ffffff26}
+.def{background:linear-gradient(135deg,#18304F,#2B4F80)}
+.eq{background:var(--cbg);border-radius:18px}
+.def .eq{background:#ffffff17}
+.guess button{background:var(--cbg);border:3px solid transparent;transition:transform .15s}
+.guess button:hover{transform:translateY(-3px)}
+.guess button[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
+.btn{box-shadow:0 4px 0 color-mix(in srgb,var(--c) 60%,#000);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.btn.o{box-shadow:none;background:var(--card)}
+.sol li{background:var(--bg);border:1px solid var(--line)}
+.kid>div{background:var(--cbg)}
+.candies{width:100%;max-width:240px;height:40px;margin:4px auto 8px;display:block}
+.kid>div:last-child .candies{opacity:.45}
+.plain{background:var(--c);color:#fff}
+.pc .try input{background:var(--card)}
+.pc.ok{background:var(--cbg);box-shadow:0 0 0 3px var(--c),0 10px 30px #18304F14}
+.pager button{border-radius:999px;padding:14px 26px;box-shadow:0 6px 18px #18304F33}
+@media(max-width:720px){.scene{display:block;max-width:420px}.hd{grid-template-columns:1fr}.badge .m{font-size:22px}nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:-50px}nav button{padding:10px 2px;border-radius:16px}nav button i{width:40px;height:40px;border-radius:12px}nav button i .ico{width:22px;height:22px}nav button em{display:none}main.wrap{padding-top:76px}}
+@media(max-width:480px){nav button span{display:none}.stage .art{width:130px;height:130px}}
+</style>
+<script>
+{
+const F=(a,b)=>`<span class="f"><span>${a}</span><span>${b}</span></span>`;
+const mini=([l,e,a],small)=>`<div class="card mini" tabindex="0" role="button"><span class="chip">${l}</span><div class="eq"><span class="m">${e}</span></div><p class="hint">Товшиж шалга</p><p class="out">${a}</p></div>`;
+const pA=[["а","7 · 15 + 7 · 5",140,"хариу","7-г хаалтнаас гарга: 7(15 + 5)","7 · 20 = 140"],["б","36 · 12 − 36 · 2",360,"хариу","36(12 − 2)","36 · 10 = 360"],["в","9 · 27 + 9 · 73",900,"хариу","9(27 + 73)","9 · 100 = 900"],["г","5 · 13 + 5 · 7 + 15 · 13 + 15 · 7",400,"хариу","Бүлэглэ: 5(13 + 7) + 15(13 + 7)","(13 + 7)(5 + 15) = 20 · 20 = 400"]];
+const pB=[];
+const pC=[
+["42 а","3a + 3b + ac + cb",["(a + b)(3 + c)","(a + c)(3 + b)","3(a + b + c)","(a + b)(3c)"],0,"3(a + b) + c(a + b) = (a + b)(3 + c)."],
+["42 г","ax − ay + bx − by",["(x + y)(a − b)","(x − y)(a + b)","(a − y)(x + b)","(x − y)(a − b)"],1,"a(x − y) + b(x − y) = (x − y)(a + b)."],
+["42 е","ab + 2b − 2d − ad",["(a + 2)(b + d)","(a − 2)(b − d)","(a + 2)(b − d)","(b + 2)(a − d)"],2,"b(a + 2) − d(2 + a) = (a + 2)(b − d)."],
+["43 а","km − k − 2m + 2",["(m − 1)(k − 2)","(m + 1)(k − 2)","(m − 1)(k + 2)","(k − 1)(m − 2)"],0,"k(m − 1) − 2(m − 1) = (m − 1)(k − 2)."],
+["43 б","3x − 3y − 2ax + 2ay",["(x − y)(3 + 2a)","(x + y)(3 − 2a)","(x − y)(3 − 2a)","3(x − y) − 2a"],2,"3(x − y) − 2a(x − y) = (x − y)(3 − 2a)."],
+["43 д","x² + 2xy − x − 2y",["(x + 2y)(x − 1)","(x + 2y)·x","(x − 2y)(x + 1)","(x + y)(x − 2)"],0,"x(x + 2y) − 1(x + 2y) = (x + 2y)(x − 1)."],
+["43 ж","4s² − s + 12st − 3t",["(4s + 1)(s − 3t)","(4s − 1)(s + 3t)","(s − 1)(4s + 3t)","4s(s + 3t)"],1,"s(4s − 1) + 3t(4s − 1) = (4s − 1)(s + 3t)."],
+["43 л","xy − xz − y² + yz",["(y − z)(x − y)","(y + z)(x − y)","(y − z)(x + y)","(x − z)(y − z)"],0,"x(y − z) − y(y − z) = (y − z)(x − y)."],
+["43 м","4y² − 7y + 28 − 16y",["(y + 4)(4y − 7)","(y − 4)(4y + 7)","(y − 4)(4y − 7)","4(y − 4)(y − 7)"],2,"4y² − 16y − 7y + 28 = 4y(y − 4) − 7(y − 4) = (y − 4)(4y − 7)."],
+["44 а · Цэгийн оронд?","ax + bx + ca + …",["+ ab","+ cb","+ cx","+ c"],1,"x(a + b) + c(a + b) байхын тулд + cb хэрэгтэй → (a + b)(x + c)."],
+["44 в · Цэгийн оронд?","n³ − 2n² + n − …",["− 1","− n","− 2","+ 2"],2,"n²(n − 2) + 1(n − 2) байхын тулд − 2 → (n − 2)(n² + 1)."],
+["Шалга","(x + 3)(y + 2) = ?",["xy + 6","xy + 2x + 3y + 6","xy + 3x + 2y + 6","x + y + 5"],1,"x·y + x·2 + 3·y + 3·2 = xy + 2x + 3y + 6."]];
+const mcard=([t,e,o,k,ex])=>`<div class="card mc" data-k="${k}"><span class="chip">${t}</span>${e?`<div class="eq"><span class="m">${e}</span></div>`:''}<div class="opts">${o.map((x,i)=>`<button class="op" data-i="${i}"><b>${"ABCD"[i]}</b><span class="m" style="font-size:1.05em">${x}</span></button>`).join('')}</div><p class="fb" aria-live="polite"></p><p class="exp">${ex}</p></div>`;
+const pcard=([l,e,ans,v,h,ex])=>`<div class="card pc" data-a="${ans}"><span class="chip">${l}</span><div class="eq"><span class="m" style="font-size:1.15em">${e}</span></div><div class="try"><label>${v} =</label><input inputmode="decimal" aria-label="${l} хэсгийн хариу"><button class="btn chk">Шалгах</button></div><p class="fb" aria-live="polite"></p><p class="hintbox"></p><div class="btns" style="justify-content:center"><button class="btn o hb">Зөвлөгөө</button><button class="btn o sb">Бодолт</button></div><template>${h}|${ex}</template></div>`;
+const words=[
+{t:"Бодлого 1 · Цэцэрлэгийн талбай",lv:"Хялбар",q:"Тэгш өнцөгт цэцэрлэгийн талбай ab + 3a + 2b + 6 м². Талбайг үржвэр хэлбэрт бичиж, урт, өргөнийг ол. a = 4, b = 5 үед урт нь хэдэн метр вэ?",
+ g:["Талбай ab + 3a + 2b + 6","a = 4, b = 5"],f:"Урт, өргөн",x:"Талбайг үржигдэхүүн болгон задлана",
+ tb:[["Алхам","Илэрхийлэл"],["Бүлэглэх","(ab + 3a) + (2b + 6)"],["Гаргах","a(b + 3) + 2(b + 3)"],["Үржвэр","(b + 3)(a + 2)"]],eq:"ab + 3a + 2b + 6 = (b + 3)(a + 2)",
+ st:[["(ab + 3a) + (2b + 6) = a(b + 3) + 2(b + 3)","Эхний бүлэгт a, хоёрдугаарт 2 ерөнхий"],["= (b + 3)(a + 2): урт b + 3, өргөн a + 2",""],["a = 4, b = 5 үед урт 8 м, өргөн 6 м","Шалгалт: 20 + 12 + 10 + 6 = 48 = 8 · 6"]],
+ ck:"8 · 6 = 48 = 4·5 + 3·4 + 2·5 + 6 тул зөв",an:"урт = b + 3 = 8 м, өргөн = a + 2 = 6 м",v:"урт",n:8},
+{t:"Бодлого 2 · Шидэт тооцоо",lv:"Дунд",q:"Тооцоолуургүйгээр бод: 25 · 13 + 25 · 7 + 75 · 13 + 75 · 7",
+ g:["Дөрвөн үржвэрийн нийлбэр"],f:"Утга",x:"Бүлэглэх аргыг тоон дээр хэрэглэнэ",
+ tb:[["Алхам","Илэрхийлэл"],["Бүлэглэх","(25·13 + 25·7) + (75·13 + 75·7)"],["Гаргах","25(13 + 7) + 75(13 + 7)"],["Үржвэр","(13 + 7)(25 + 75)"]],eq:"(13 + 7)(25 + 75)",
+ st:[["25(13 + 7) + 75(13 + 7)","25 ба 75-ыг гаргана"],["(13 + 7)(25 + 75) = 20 · 100",""],["= 2000","Урт тооцоо хийх шаардлагагүй!"]],
+ ck:"325 + 175 + 975 + 525 = 2000 тул зөв",an:"2000",v:"хариу",n:2000},
+{t:"Бодлого 3 · Утга олох",lv:"Хүнд",q:"x = 3, y = 4 үед 2xy + 5y + 4x + 10 илэрхийллийн утгыг хамгийн хялбар аргаар ол.",
+ g:["2xy + 5y + 4x + 10","x = 3, y = 4"],f:"Утга",x:"Эхлээд задалж, дараа нь орлуул",
+ tb:[["Алхам","Илэрхийлэл"],["Задаргаа","(2x + 5)(y + 2)"],["2x + 5","11"],["y + 2","6"]],eq:"(2x + 5)(y + 2)",
+ st:[["y(2x + 5) + 2(2x + 5) = (2x + 5)(y + 2)",""],["x = 3: 2x + 5 = 11;  y = 4: y + 2 = 6",""],["11 · 6 = 66",""]],
+ ck:"24 + 20 + 12 + 10 = 66 тул зөв",an:"66",v:"утга",n:66}];
+const lvc={"Хялбар":"#1E8A6E","Дунд":"#C28A00","Хүнд":"#C8445A"};
+const wcard=(w,i)=>`<div class="card steps pc wp" data-a="${w.n}"><div class="wtop"><span class="chip">${w.t}</span><span class="lvl" style="--l:${lvc[w.lv]}">${w.lv}</span></div>
+<p class="wq">${w.q}</p>
+<div class="gv"><div><p class="gl">Өгөгдсөн</p><ul>${w.g.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><p class="gl">Олох</p><p>${w.f}</p><p class="gl" style="margin-top:10px">Үл мэдэгдэгч</p><p>${w.x}</p></div></div>
+<div class="scroll"><table class="wt"><tr>${w.tb[0].map(h=>`<th>${h}</th>`).join('')}</tr>${w.tb.slice(1).map(r=>`<tr>${r.map(c=>`<td class="m">${c}</td>`).join('')}</tr>`).join('')}</table></div>
+<p class="gl">Тэгшитгэл</p><div class="eq"><span class="m">${w.eq}</span></div>
+<ol class="sol">${w.st.map(([x,y])=>`<li><span>${x}${y?`<small class="why">${y}</small>`:''}</span></li>`).join('')}<li><span>Шалгалт: ${w.ck}</span></li><li class="ans"><span>Хариу: ${w.an}</span></li></ol>
+<div class="btns"><button class="btn nx">Дараагийн алхам</button><button class="btn o rs">Дахин</button></div>
+<div class="try"><label>Миний хариу (${w.v}) =</label><input inputmode="decimal" aria-label="${w.t} хариу"><button class="btn chk">Шалгах</button></div>
+<p class="fb" aria-live="polite"></p><p class="hintbox"></p><template>${w.x.replace(/<[^>]+>/g,'')}|${w.an}</template></div>`;
+document.getElementById('gA').innerHTML=pA.map(pcard).join('');document.getElementById('gB').innerHTML=pB.map(pcard).join('');document.getElementById('gC').innerHTML=pC.map(mcard).join('');
+document.getElementById('gw').innerHTML=words.map(wcard).join('');
+
+document.addEventListener('click',e=>{
+const nx=e.target.closest('.nx'),rs=e.target.closest('.rs'),mn=e.target.closest('.mini');
+if(nx){const li=[...nx.closest('.steps').querySelectorAll('.sol li')];const h=li.find(l=>!l.classList.contains('v'));if(h)h.classList.add('v');if(li.every(l=>l.classList.contains('v')))nx.disabled=true;return}
+if(rs){const c=rs.closest('.steps');c.querySelectorAll('.sol li').forEach(l=>l.classList.remove('v'));c.querySelector('.nx').disabled=false;return}
+if(mn)mn.classList.toggle('v');
+const op=e.target.closest('.op');if(op){const c=op.closest('.mc');if(c.classList.contains('done'))return;const ok=+op.dataset.i===+c.dataset.k;op.classList.add(ok?'good':'bad');const fb=c.querySelector('.fb');if(ok){c.classList.add('done');c.querySelectorAll('.op')[c.dataset.k].classList.add('good');fb.className='fb ok';fb.textContent='Зөв! Гайхалтай!'}else{fb.className='fb no';fb.textContent='Дахин оролдоод үз!'}return}
+const pc=e.target.closest('.pc');if(!pc)return;
+const [h,ex]=pc.querySelector('template').innerHTML.split('|');const hb=pc.querySelector('.hintbox');
+if(e.target.closest('.hb')){hb.textContent='Зөвлөгөө: '+h;pc.classList.add('h')}
+if(e.target.closest('.sb')){hb.textContent='Бодолт: '+ex;pc.classList.add('h')}
+if(e.target.closest('.chk'))check(pc);
+});
+function check(pc){const inp=pc.querySelector('input'),fb=pc.querySelector('.fb');const raw=inp.value.replace(/[−–]/g,'-').replace(',','.').replace(/^[a-zа-я]\s*=\s*/i,'').trim();if(!raw){fb.className='fb no';fb.textContent='Эхлээд хариугаа бич';return}const n=Number(raw);if(Math.abs(n-Number(pc.dataset.a))<1e-9){fb.className='fb ok';fb.textContent='Зөв! Гайхалтай!';pc.classList.add('ok')}else{fb.className='fb no';fb.textContent='Дахин оролдоод үз. «Зөвлөгөө» товч туслана.';pc.classList.remove('ok')}}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('.pc input')){check(e.target.closest('.pc'));return}
+const mn=e.target.closest&&e.target.closest('.mini');if(mn&&(e.key==='Enter'||e.key===' ')){e.preventDefault();mn.classList.toggle('v')}});
+
+const g=document.getElementById('guess'),gm=document.getElementById('gmsg');
+g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));gm.textContent=`Таны таамаглал: ${b.textContent}. Хүснэгтээ хараад «Нууцыг тайлах» товчоор шалга!`});
+
+const skills=["Ерөнхий үржигдэхүүнийг хаалтнаас гаргаж чадна","Гишүүдийг зөв бүлэглэж чадна","Тэмдгээ зөв гаргаж чадна","Үржүүлж шалгаж чадна"];
+const lv=[[3,"Чадна"],[2,"Бага зэрэг"],[1,"Тусламж хэрэгтэй"]];
+const self=document.getElementById('self');
+self.innerHTML=skills.map((s,i)=>`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><p style="flex:1 1 240px">${s}</p><div class="btns">${lv.map(([v,t])=>`<button class="btn o sk" data-r="${i}" data-v="${v}" aria-pressed="false">${t}</button>`).join('')}</div></div>`).join('');
+const pick={};const sc=document.getElementById('score'),sm=document.getElementById('smsg');
+self.addEventListener('click',e=>{const b=e.target.closest('.sk');if(!b)return;pick[b.dataset.r]=+b.dataset.v;self.querySelectorAll(`.sk[data-r="${b.dataset.r}"]`).forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);x.classList.toggle('o',!on)});const t=Object.values(pick).reduce((a,c)=>a+c,0);const n=Object.keys(pick).length;sc.textContent=`Нийт: ${t} / 12`;sm.textContent=n<4?`${4-n} мөр үлдлээ`:t>=10?'Гайхалтай — бүрэн ойлгосон!':t>=7?'Сайн — бага зэрэг давтлага хэрэгтэй':'Багшаасаа тусламж аваарай'});
+
+const ids=["sedel","shine","batat","unelg","ger"];
+const tabs=[...document.querySelectorAll('[role=tab]')];
+const prev=document.getElementById('prev'),next=document.getElementById('next');
+let cur=0;
+function show(i,push){cur=i;tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1;t.classList.toggle('done',k<i)});ids.forEach((id,k)=>document.getElementById(id).classList.toggle('on',k===i));prev.disabled=i===0;next.disabled=i===ids.length-1;if(push&&location.hash!=='#'+ids[i])location.hash=ids[i];try{localStorage.setItem('bg-tab',ids[i])}catch(e){}}
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>show(i,true));t.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const j=(i+(e.key==='ArrowRight'?1:-1)+ids.length)%ids.length;show(j,true);tabs[j].focus()}})});
+prev.addEventListener('click',()=>{show(cur-1,true);scrollTo({top:0,behavior:'smooth'})});
+next.addEventListener('click',()=>{show(cur+1,true);scrollTo({top:0,behavior:'smooth'})});
+function fromHash(){const h=location.hash.slice(1);let i=ids.indexOf(h);if(i<0){let s=null;try{s=localStorage.getItem('bg-tab')}catch(e){}i=Math.max(0,ids.indexOf(s))}show(i,false)}
+
+
+{const Fg=(a,b)=>`<span class="f"><span>${a}</span><span>${b}</span></span>`;
+const L=window.__LQ=[
+{n:"1-р үе · Гаргагчийн арал",q:[
+["Ерөнхий үржигдэхүүнийг гарга","3x + 12",["3(x + 4)","3(x + 12)","x(3 + 12)","3x · 4"],0,"3x + 12 = 3(x + 4)"],
+["Ерөнхий үржигдэхүүнийг гарга","ab − ac",["a(b − c)","a(b + c)","b(a − c)","abc"],0,"ab − ac = a(b − c)"],
+["Ерөнхий хаалтыг гарга","x(a + b) + 2(a + b)",["(a + b) · 2x","(a + b)(x + 2)","x(a + b + 2)","(x + 2)(a + 2b)"],1,"(a + b) хоёуланд байна → (a + b)(x + 2)"],
+["Ерөнхий хаалтыг гарга","5(m − n) − k(m − n)",["(m − n)(5 + k)","(m − n)(5 − k)","5k(m − n)","(m + n)(5 − k)"],1,"(m − n)(5 − k)"]]},
+{n:"2-р үе · Бүлэглэлтийн ой",q:[
+["Бүлэглэх аргаар задал","3a + 3b + ac + cb",["(a + b)(3 + c)","3(a + b + c)","(a + c)(3 + b)","(a + b) · 3c"],0,"3(a + b) + c(a + b)"],
+["Бүлэглэх аргаар задал","ax − ay + bx − by",["(x + y)(a − b)","(x − y)(a + b)","(x − y)(a − b)","(a − y)(x + b)"],1,"a(x − y) + b(x − y)"],
+["Бүлэглэх аргаар задал","km − k − 2m + 2",["(m + 1)(k − 2)","(m − 1)(k + 2)","(m − 1)(k − 2)","(k − 1)(m − 2)"],2,"k(m − 1) − 2(m − 1)"],
+["Бүлэглэх аргаар задал","ab + 2b − 2d − ad",["(a + 2)(b − d)","(a − 2)(b + d)","(a + 2)(b + d)","(b + 2)(a − d)"],0,"b(a + 2) − d(a + 2)"]]},
+{n:"3-р үе · Тэмдгийн уул",q:[
+["Цэгийн оронд юу байх вэ?","ax + bx + ca + …",["+ ab","+ cb","+ cx","+ c"],1,"(a + b)(x + c)"],
+["Бүлэглэх аргаар задал","x² + 2xy − x − 2y",["(x + 2y) · x","(x + 2y)(x − 1)","(x − 2y)(x + 1)","(x + y)(x − 2)"],1,"x(x + 2y) − 1(x + 2y)"],
+["Бүлэглэх аргаар задал","4y² − 7y + 28 − 16y",["(y − 4)(4y − 7)","(y + 4)(4y − 7)","(y − 4)(4y + 7)","4(y − 4)(y − 7)"],0,"4y(y − 4) − 7(y − 4)"],
+["Цэгийн оронд юу байх вэ?","n³ − 2n² + n − …",["− 1","− n","− 2","+ 2"],2,"(n − 2)(n² + 1)"]]},
+{n:"Лууны агуй · Хүнд үе",q:[
+["Луу асууж байна: задал","4s² − s + 12st − 3t",["(4s + 1)(s − 3t)","(4s − 1)(s + 3t)","(s − 1)(4s + 3t)","4s(s + 3t)"],1,"s(4s − 1) + 3t(4s − 1)"],
+["Луу асууж байна: задал","xy − xz − y² + yz",["(y − z)(x − y)","(y + z)(x − y)","(y − z)(x + y)","(x − z)(y − z)"],0,"x(y − z) − y(y − z)"],
+["Толгойгоор бод!","25·13 + 25·7 + 75·13 + 75·7",["1000","2000","2500","1500"],1,"(13 + 7)(25 + 75) = 2000"],
+["Эцсийн цохилт: задал","x² + 5x + 6",["(x + 1)(x + 6)","(x + 2)(x + 3)","(x − 2)(x − 3)","x(x + 5) + 6"],1,"x² + 2x + 3x + 6 = (x + 2)(x + 3)"]]}];
+const $=id=>document.getElementById(id),G=$('game');
+const scr=id=>{G.querySelectorAll('.gscreen').forEach(x=>x.classList.toggle('on',x.id===id))};
+let MODE=1,T=30,CNT=25,P=[],bag=[],cur=-1,li=0,qi=0,tl=0,timer=null,phase='setup';
+try{const v=localStorage.getItem('ab-names');if(v)$('tList').value=v}catch(e){}
+const setCnt=n=>{CNT=Math.max(2,Math.min(45,n));$('tCnt').textContent=CNT};
+$('tMinus').addEventListener('click',()=>setCnt(CNT-1));$('tPlus').addEventListener('click',()=>setCnt(CNT+1));
+$('tMode')&&$('tMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MODE=+b.dataset.m;$('tMode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+$('tT').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;T=+b.dataset.t;$('tT').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():G.requestFullscreen().catch(()=>{})}catch(e){}};
+$('tFs').addEventListener('click',fs);$('tFs2').addEventListener('click',fs);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function board(id){const s=P.filter(p=>p.s>0).sort((a,b)=>b.s-a.s).slice(0,5);$(id).innerHTML=s.map((p,i)=>`<div class="tm"><em>${i+1}</em><span>${esc(p.n)}</span><b>${p.s}</b></div>`).join('')}
+function start(){const raw=$('tList').value.split('\n').map(x=>x.trim()).filter(Boolean);try{localStorage.setItem('ab-names',$('tList').value)}catch(e){}
+let base=raw.length>=2?raw:Array.from({length:CNT},(_,i)=>`${i+1}-р сурагч`);if(MODE===2){if(raw.length>=2){const g=[];for(let i=0;i<base.length;i+=2)g.push(base[i+1]?base[i]+' & '+base[i+1]:base[i]);base=g}else base=Array.from({length:Math.ceil(CNT/2)},(_,i)=>`${i+1}-р хос`)}
+P=base.map(n=>({n,s:0,ok:0}));$('tWhoL').textContent=MODE===2?'Хариулах хос':'Хариулах сурагч';bag=[];li=0;qi=0;level()}
+function draw(){if(!bag.length){bag=P.map((_,i)=>i).filter(i=>i!==cur);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()}
+function pickStudent(){const w=$('tWho');w.classList.remove('pick');w.classList.add('spin');let k=0;const iv=setInterval(()=>{w.textContent=P[Math.floor(Math.random()*P.length)].n;if(++k>12){clearInterval(iv);cur=draw();w.textContent=P[cur].n;w.classList.remove('spin');void w.offsetWidth;w.classList.add('pick')}},70)}
+function level(){phase='level';scr('tLevel');$('tLvM').classList.toggle('boss',li===3);$('tLvT').textContent=L[li].n;$('tLvS').textContent=li===3?'Лууны үе: зөв хариулт бүр 200 оноо!':'Зөв хариулт бүр 100 оноо. Хурдан хариулбал нэмэлт оноо!';board('tBoard2');setTimeout(()=>{if(phase==='level'){scr('tPlay');ask()}},2600)}
+function ask(){phase='ask';const [q,e,o,k,ex]=L[li].q[qi];
+$('tLv').textContent=L[li].n;$('tNo').textContent=`Асуулт ${li*4+qi+1} / 16`;$('tQ').textContent=q;$('tE').innerHTML=`<span class="m">${e}</span>`;
+$('tO').innerHTML=o.map((x,i)=>`<button data-i="${i}"><span class="lt">${"ABCD"[i]}</span><span class="m">${x}</span></button>`).join('');
+$('tEx').textContent='Сурагчийн хэлсэн хариултыг товш';$('tNext').hidden=true;$('tRe').hidden=false;$('tMas').classList.remove('happy','sad');$('tMas').classList.toggle('boss',li===3);board('tBoard');pickStudent();
+tl=T;tick();clearInterval(timer);timer=setInterval(()=>{tl-=.25;tick();if(tl<=0)answer(-1)},250)}
+function tick(){$('tSec').textContent=Math.max(0,Math.ceil(tl));$('tArc').style.strokeDashoffset=276.5*(1-Math.max(0,tl)/T);$('tClock').classList.toggle('low',tl<=5)}
+function boom(){const c=$('gConf');c.innerHTML=Array.from({length:60},(_,i)=>`<i style="left:${Math.random()*100}%;background:${['#FFD25A','#E21B3C','#7FD8C0','#8EB8EC','#FF6B81'][i%5]};animation-delay:${Math.random()*.5}s"></i>`).join('');setTimeout(()=>c.innerHTML='',2200)}
+function answer(i){if(phase!=='ask')return;phase='reveal';clearInterval(timer);const [q,e,o,k,ex]=L[li].q[qi];const bs=$('tO').querySelectorAll('button');bs.forEach(b=>b.disabled=true);bs[k].classList.add('good');$('tRe').hidden=true;
+const p=P[cur];if(i===k){const pts=(li===3?200:100)+Math.round(Math.max(0,tl)*2);p.s+=pts;p.ok++;$('tEx').textContent=`Зөв! ${p.n} +${pts} оноо. ${ex}`;$('tMas').classList.add('happy');const pp=$('tPop');pp.textContent='+'+pts;pp.classList.remove('go');void pp.offsetWidth;pp.classList.add('go');if(li===3)boom()}
+else{if(i>=0)bs[i].classList.add('bad');$('tMas').classList.add('sad');$('tEx').textContent=(i<0?'Цаг дууслаа. ':'Буруу. ')+'Зөв хариу: '+"ABCD"[k]+'. '+ex}
+board('tBoard');$('tNext').hidden=false;$('tNext').textContent=(qi===3&&li===3)?'Үр дүн харах →':'Дараагийн асуулт →';$('tNext').focus()}
+function next(){if(phase!=='reveal')return;phase='wait';qi++;if(qi>=4){qi=0;li++;if(li>=L.length)return end();return level()}ask()}
+function end(){phase='end';scr('tEnd');const s=P.filter(p=>p.s>0).sort((a,b)=>b.s-a.s);
+if(!s.length){$('tWin').textContent='Дахин оролдоод үзээрэй!';$('tPod').innerHTML='';$('tAll').textContent='';return}
+$('tWin').textContent=s[0].n+(MODE===2?' — шилдэг хос!':' — шилдэг тоглогч!');const top=s.slice(0,3);const ord=top.length===3?[top[1],top[0],top[2]]:top;const C=['#FFD25A','#B9C7DA','#E0A060'];const mx=s[0].s;
+$('tPod').innerHTML=ord.map(p=>{const r=top.indexOf(p);return `<div><span class="nm">${esc(p.n)}</span><span class="sc">${p.s} оноо</span><div class="col" style="background:${C[r]};height:${80+p.s/mx*180}px;color:#18304F">${r+1}</div></div>`}).join('');
+$('tAll').textContent=`Нийт ${s.length} ${MODE===2?'хос':'сурагч'} зөв хариулж оноо авлаа. Баяр хүргэе!`;boom()}
+$('tGo').addEventListener('click',start);$('tAgain').addEventListener('click',()=>{phase='setup';scr('tSetup')});
+$('tNext').addEventListener('click',next);$('tRe').addEventListener('click',()=>{if(phase==='ask')pickStudent()});
+$('tO').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(+b.dataset.i)});
+document.addEventListener('keydown',e=>{if(!document.getElementById('batat').classList.contains('on'))return;if(e.target.matches&&e.target.matches('input,textarea'))return;
+const k=e.key.toLowerCase();if(k==='f'){fs();return}
+if(k===' '&&phase==='reveal'){e.preventDefault();next();return}
+if(k==='r'&&phase==='ask'){pickStudent();return}
+const m={a:0,b:1,c:2,d:3}[k];if(m!=null&&phase==='ask')answer(m)});
+}
+
+document.querySelectorAll('.toc button').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.go);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}));
+const nxl=()=>document.querySelectorAll('.steps').forEach(c=>{const li=c.querySelectorAll('.sol li'),v=c.querySelectorAll('.sol li.v').length,b=c.querySelector('.nx');if(b&&li.length)b.textContent=v>=li.length?'Бүгд нээгдлээ':`Дараагийн алхам (${v+1}/${li.length})`});
+nxl();document.addEventListener('click',()=>setTimeout(nxl,0));
+const pgt=document.querySelectorAll('#batat .pc,#batat .mc').length;document.getElementById('pgt').textContent=pgt;
+const upd=()=>{const n=document.querySelectorAll('#batat .pc.ok,#batat .mc.done').length;document.getElementById('pgn').textContent=n;document.getElementById('pgb').style.width=(pgt?n/pgt*100:0)+'%'};
+document.addEventListener('click',()=>setTimeout(upd,0));document.addEventListener('keydown',e=>{if(e.key==='Enter')setTimeout(upd,0)});
+addEventListener('hashchange',fromHash);fromHash();
+}
+
+{const seen=new Set();let lv=1,gs=0;const $=id=>document.getElementById(id);
+const titles=["Шинэ аялагч","Сониуч судлаач","Бутархайн дагалдагч","Хураалтын мастер","Бутархайн баатар","Математикийн аварга"];
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
+function xp(){const q=sel=>document.querySelectorAll(sel).length;document.querySelectorAll('section[role=tabpanel].on').forEach(x=>seen.add(x.id));
+const g=document.querySelector('#guess [aria-pressed=true]')?10:0;
+const v=5*q('.sol li.v')+5*q('.mini.v')+20*q('.pc.ok')+15*q('.mc.done')+20*seen.size+g+gs;
+const L=Math.floor(v/100)+1;$('xpN').textContent=v;$('xpL').textContent=L;$('xpB').style.width=(v%100)+'%';$('xpS').textContent=`${titles[Math.min(L-1,titles.length-1)]} · дараагийн түвшин хүртэл ${100-v%100} XP`;
+if(L>lv){toast(`Түвшин ${L}! ${titles[Math.min(L-1,titles.length-1)]}`);const b=$('xp');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}lv=Math.max(lv,L)}
+const ex=document.getElementById('tEx');if(ex)new MutationObserver(()=>{if(/^Зөв!/.test(ex.textContent)){gs+=25;xp()}}).observe(ex,{childList:true,characterData:true,subtree:true});
+document.addEventListener('click',()=>setTimeout(xp,30));document.addEventListener('keydown',()=>setTimeout(xp,30));addEventListener('hashchange',()=>setTimeout(xp,30));xp();}
+
+{const $=id=>document.getElementById(id);if($('hkSvg')){
+const X=$('hkX'),Y=$('hkY'),svg=$('hkSvg');let joined=false;const rows=new Set();
+function draw(){const x=+X.value,y=+Y.value;$('hkXv').textContent=x;$('hkYv').textContent=y;
+const S=2*x*y+5*y+4*x+10,L=2*x+5,Wd=y+2;$('hkS').textContent=S;$('hkL').textContent=joined?`2x + 5 = ${L}`:'?';$('hkW').textContent=joined?`y + 2 = ${Wd}`:'?';
+const u=Math.min(300/L,180/Wd,28);const a=2*x*u,b=5*u,c=y*u,d=2*u;const gap=joined?0:14;const W=a+b+gap,H=c+d+gap;const ox=(420-W)/2,oy=36+(200-H)/2;
+const R=[[ox,oy,a,c,'#E07B2E',`2xy=${2*x*y}`],[ox+a+gap,oy,b,c,'#C8445A',`5y=${5*y}`],[ox,oy+c+gap,a,d,'#2F6DB5',`4x=${4*x}`],[ox+a+gap,oy+c+gap,b,d,'#1E8A6E','10']];
+let h=R.map(([px,py,w,hh,col,lab])=>`<g style="transition:all .5s"><rect x="${px}" y="${py}" width="${w}" height="${hh}" rx="5" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${px+w/2}" y="${py+hh/2+6}" text-anchor="middle" font-family="Rubik,Arial" font-size="${Math.max(11,Math.min(16,hh/2.2))}" font-weight="800" fill="#fff">${lab}</text></g>`).join('');
+if(joined)h+=`<text x="210" y="${oy-10}" text-anchor="middle" font-family="Rubik,Arial" font-size="17" font-weight="800" fill="#FFD25A">2x + 5 = ${L}</text><text x="${ox+W+8}" y="${oy+H/2+6}" font-family="Rubik,Arial" font-size="17" font-weight="800" fill="#7FD8C0">y + 2 = ${Wd}</text>`;
+svg.innerHTML=h}
+X.addEventListener('input',draw);Y.addEventListener('input',draw);
+$('hkJoin').addEventListener('click',()=>{joined=!joined;$('hkJoin').textContent=joined?'Салгах':'Нийлүүлэх';draw()});
+$('hkAdd').addEventListener('click',()=>{const x=+X.value,y=+Y.value,k=x+','+y;if(rows.has(k))return;rows.add(k);const t=$('hkT');const em=t.querySelector('.empty');if(em)em.remove();
+const tr=document.createElement('tr');tr.className='new';tr.innerHTML=`<td>${x}</td><td>${y}</td><td>${2*x*y+5*y+4*x+10}</td><td>${2*x+5} × ${y+2} = ${(2*x+5)*(y+2)}</td>`;t.appendChild(tr);
+if(rows.size===3)$('gmsg').textContent='Талбай үргэлж (2x + 5) × (y + 2)-той тэнцүү байна! Таамаглалаа сонго.'});
+$('hkRev').addEventListener('click',()=>{$('hkAns').hidden=false;if(!joined){joined=true;$('hkJoin').textContent='Салгах';draw()}const p=document.querySelector('#guess [aria-pressed=true]');if(p)$('gmsg').textContent=p.textContent==='(2x + 5)(y + 2)'?'Таны таамаглал зөв байлаа! Гайхалтай!':`Таны таамаглал ${p.textContent} байсан. Зөв хариу нь (2x + 5)(y + 2).`});
+draw()}}
+
+{const $=id=>document.getElementById(id);if($('puz')){
+const P=[
+{t:["3xy","+ 9x","+ 4y","+ 12"],r:{"01":["3x(y + 3)","4(y + 3)","(y + 3)(3x + 4)"],"02":["y(3x + 4)","3(3x + 4)","(3x + 4)(y + 3)"],"03":["3(xy + 4)","9x + 4y — ерөнхий үржигдэхүүн алга",null]}},
+{t:["ax","− bx","+ ca","− cb"],r:{"01":["x(a − b)","c(a − b)","(a − b)(x + c)"],"02":["a(x + c)","− b(x + c)","(x + c)(a − b)"],"03":["ax − cb — ерөнхий үржигдэхүүн алга","− bx + ca — ерөнхий үржигдэхүүн алга",null]}},
+{t:["km","− k","− 2m","+ 2"],r:{"01":["k(m − 1)","− 2(m − 1)","(m − 1)(k − 2)"],"02":["m(k − 2)","− 1(k − 2)","(k − 2)(m − 1)"],"03":["km + 2 — ерөнхий үржигдэхүүн алга","− k − 2m — ерөнхий үржигдэхүүн алга",null]}},
+{t:["x²","+ y","+ x","+ xy"],r:{"01":["x² + y — ерөнхий үржигдэхүүн алга","x(1 + y)",null],"02":["x(x + 1)","y(1 + x)","(x + 1)(x + y)"],"03":["x(x + y)","1(y + x)","(x + y)(x + 1)"]}},
+{t:["x²","+ 2xy","− x","− 2y"],r:{"01":["x(x + 2y)","− 1(x + 2y)","(x + 2y)(x − 1)"],"02":["x(x − 1)","2y(x − 1)","(x − 1)(x + 2y)"],"03":["x² − 2y — ерөнхий үржигдэхүүн алга","x(2y − 1)",null]}},
+{t:["4s²","− s","+ 12st","− 3t"],r:{"01":["s(4s − 1)","3t(4s − 1)","(4s − 1)(s + 3t)"],"02":["4s(s + 3t)","− 1(s + 3t)","(s + 3t)(4s − 1)"],"03":["4s² − 3t — ерөнхий үржигдэхүүн алга","s(12t − 1)",null]}}];
+let pi=0,sel=[],tries=0,stars=0,order=[];
+const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+function clean(t){return t.replace(/^\+ /,'')}
+function load(){const p=P[pi];sel=[];tries=0;order=shuffle([0,1,2,3]);$('pzNo').textContent=`Оньсого ${pi+1} / ${P.length}`;
+$('pzPoly').textContent=p.t.join(' ').replace(/^\+ /,'');$('pzRes').innerHTML='';$('pzNext').hidden=true;
+$('pzTiles').innerHTML=order.map(i=>`<button data-i="${i}">${clean(p.t[i])}</button>`).join('');paint()}
+function paint(){const p=P[pi];const rest=[0,1,2,3].filter(i=>!sel.includes(i));
+const g1=$('pzG1').querySelector('.pz-slot'),g2=$('pzG2').querySelector('.pz-slot');
+g1.innerHTML=sel.map(i=>`<span class="t">${clean(p.t[i])}</span>`).join('');g2.innerHTML=sel.length===2?rest.map(i=>`<span class="t">${clean(p.t[i])}</span>`).join(''):'';
+$('pzG1').classList.toggle('full',sel.length===2);$('pzG2').classList.toggle('full',sel.length===2);
+$('pzTiles').querySelectorAll('button').forEach(b=>b.classList.toggle('used',sel.includes(+b.dataset.i)||sel.length===2))}
+function check(){const p=P[pi];const all=[0,1,2,3];const g=[...sel].sort();const key=g.includes(0)?g.join(''):all.filter(i=>!g.includes(i)).join('');
+const [a,b,fin]=p.r[key];const g1=$('pzG1').querySelector('.pz-slot'),g2=$('pzG2').querySelector('.pz-slot');
+const first=g.includes(0)?a:b,second=g.includes(0)?b:a;
+g1.insertAdjacentHTML('beforeend',`<div class="fx" style="flex-basis:100%;text-align:center">→ ${first}</div>`);g2.insertAdjacentHTML('beforeend',`<div class="fx" style="flex-basis:100%;text-align:center">→ ${second}</div>`);
+tries++;
+if(fin){const st=tries===1?3:tries===2?2:1;stars+=st;$('pzStars').textContent='★ '+stars;
+$('pzRes').innerHTML=`<span class="ok"><span class="big">${fin}</span><br>Хаалтууд ижил! Оньсого тайлагдлаа ${'★'.repeat(st)}</span>`;
+const others=Object.values(p.r).filter(x=>x[2]).length;if(others>1)$('pzRes').insertAdjacentHTML('beforeend',`<p class="soft" style="margin-top:8px">Сонирхолтой нь: энэ олон гишүүнтийг <b>өөр аргаар</b> бүлэглэсэн ч мөн задарна. Дахин бүлэглэж үзээрэй!</p>`);
+$('pzNext').hidden=pi>=P.length-1;if(pi>=P.length-1)$('pzRes').insertAdjacentHTML('beforeend',`<p style="margin-top:8px;font-weight:800">Бүх оньсогыг тайллаа! Нийт ${stars} од.</p>`)}
+else{$('pzRes').innerHTML='<span class="no">Хаалтууд ижил гарахгүй байна. Өөрөөр бүлэглээд үз!</span>'}}
+$('pzTiles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||sel.length>=2)return;sel.push(+b.dataset.i);paint();if(sel.length===2)setTimeout(check,250)});
+$('pzReset').addEventListener('click',()=>{sel=[];$('pzRes').innerHTML='';paint()});
+$('pzNext').addEventListener('click',()=>{pi++;load()});
+load()}}
+
+{const $=id=>document.getElementById(id);const B=$('batat');if(B&&$('solo')){
+const setMode=m=>{B.classList.toggle('m-home',m==='home');B.classList.toggle('m-class',m==='class');$('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));try{localStorage.setItem('bg-mode',m)}catch(e){}};
+let m0=null;try{m0=localStorage.getItem('bg-mode')}catch(e){}setMode(m0||(innerWidth<760?'home':'class'));
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+const LL=window.__LQ||[];let Q=[],qi=0,ok=0,wrong=[],hinted=false,best=0;
+try{best=+localStorage.getItem('bg-solo')||0}catch(e){}const sb=()=>{$('soBest').textContent=best?`Таны хамгийн сайн дүн: ${best} / 16`:''};sb();
+const all=()=>LL.flatMap((l,li)=>l.q.map(q=>({q,lv:l.n})));
+function begin(list){Q=list;qi=0;ok=0;wrong=[];$('soStart').hidden=true;$('soEnd').hidden=true;$('soPlay').hidden=false;show()}
+function show(){const {q,lv}=Q[qi];const [t,e,o,k,ex]=q;hinted=false;$('soLv').textContent=lv;$('soCnt').textContent=`${qi+1} / ${Q.length}`;$('soPg').style.width=(qi/Q.length*100)+'%';
+$('soQ').textContent=t;$('soE').innerHTML=`<span class="m">${e}</span>`;$('soO').innerHTML=o.map((x,i)=>`<button data-i="${i}"><b>${"ABCD"[i]}</b><span class="m" style="font-size:1em">${x}</span></button>`).join('');
+$('soH').hidden=true;$('soFb').textContent='';$('soFb').className='fb';$('soNext').hidden=true;$('soHint').hidden=false}
+$('soHint').addEventListener('click',()=>{const ex=Q[qi].q[4];hinted=true;$('soH').hidden=false;$('soH').textContent='Зөвлөгөө: эхлээд бүлэглээд, бүлэг бүрээс ерөнхий үржигдэхүүнийг гарга. Дунд алхам: '+ex.split('→')[0].split('=')[0].trim()+' …'});
+$('soO').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const [t,ex2,o,k,ex]=Q[qi].q;const bs=$('soO').querySelectorAll('button');bs.forEach(x=>x.disabled=true);bs[k].classList.add('good');
+if(+b.dataset.i===k){ok++;$('soFb').className='fb ok';$('soFb').textContent=(hinted?'Зөв! ':'Зөв! Гайхалтай! ')+'Тайлбар: '+ex}else{b.classList.add('bad');wrong.push(Q[qi]);$('soFb').className='fb no';$('soFb').textContent='Буруу. Зөв хариу: '+"ABCD"[k]+'. Тайлбар: '+ex}
+$('soHint').hidden=true;$('soNext').hidden=false;$('soNext').textContent=qi===Q.length-1?'Дүн харах →':'Дараах →'});
+$('soNext').addEventListener('click',()=>{qi++;if(qi<Q.length)return show();$('soPlay').hidden=true;$('soEnd').hidden=false;$('soPg').style.width='100%';
+const r=ok/Q.length,st=r>=.9?3:r>=.65?2:r>=.35?1:0;$('soStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+$('soT').textContent=st===3?'Гайхалтай! Та бүлэглэх аргыг эзэмшлээ!':st===2?'Сайн байна! Бага зэрэг давтаарай.':'Дахин оролдоод үз — чадна!';
+$('soS').textContent=`${Q.length} асуултаас ${ok} зөв.`;if(Q.length===16&&ok>best){best=ok;try{localStorage.setItem('bg-solo',best)}catch(e){}sb()}
+$('soRetry').hidden=!wrong.length;$('soRetry').textContent=`Алдсан ${wrong.length} асуултаа дахин бодох`});
+$('soRetry').addEventListener('click',()=>begin([...wrong]));
+$('soGo').addEventListener('click',()=>begin(all()));$('soAgain').addEventListener('click',()=>begin(all()));
+}}
+</script>
+</body>
+</html>
